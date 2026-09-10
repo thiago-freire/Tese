@@ -349,7 +349,7 @@ if __name__ == '__main__':
     model = DualAttentResnet(3)
 
     model.to(device='cuda')
-    model.setSegmentation(False)
+    model.setSegmentation(True)
     model.viewFreeze()
     # summary(model, (10, 5, 256, 256), device='cuda', depth=4)
     # print(model)
