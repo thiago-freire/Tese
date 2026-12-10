@@ -3,8 +3,8 @@ import torch.nn as nn
 import torch.nn.functional as F
 # from torch.autograd import Variable
 # from create_model import SwinUnet, Configuration
-from resnet_model import ResUnet
-from swin_model import SwinV2Unet256
+from dual_resnet_attention import DualAttentResnet
+# from swin_model import SwinV2Unet256
 from utils import loadData
 from data import DriveDataset
 from torch.utils.data import DataLoader
@@ -187,10 +187,11 @@ class BoundaryLossSigmoid(nn.Module):
 
 class DiceBCELoss(nn.Module):
     
-    def __init__(self, alfa: float, weight=None, size_average=True, num_classes=2):
+    def __init__(self, alfa: float, alfa_class: float, num_classes=2):
         super(DiceBCELoss, self).__init__()
         self.num_classes = num_classes
         self.alfa = alfa
+        self.alfa_class = alfa_class
 
     def forward(self, inputs: torch.Tensor, targets: torch.Tensor, smooth=0.0001):
 
@@ -198,19 +199,20 @@ class DiceBCELoss(nn.Module):
         inputs = torch.softmax(inputs, dim=1)
 
         #flatten label and prediction tensors
-        targets = targets.view(-1)
+        # targets = targets.view(-1)
 
         losses = []
         for c in range(0,self.num_classes):
 
             inputs_ = inputs[:,c,:,:]
             inputs_ = inputs_.reshape(-1)
-            targets_ = (targets == (c)).float()
+            targets_ = targets[:,c,:,:]
+            targets_ = targets_.reshape(-1)
 
             intersection = (inputs_ * targets_).sum()
             dice_loss = 1 - (2.*intersection + smooth)/(inputs_.sum() + targets_.sum() + smooth)
             BCE = self.alfa * F.binary_cross_entropy(inputs_, targets_, reduction='mean') + (1 - self.alfa) * dice_loss
-            losses.append(BCE)
+            losses.append(BCE * abs(c-self.alfa_class))
 
         return torch.sum(torch.stack(losses))
 
@@ -309,7 +311,7 @@ if __name__ == '__main__':
         num_workers=1
     )
 
-    model = ResUnet()
+    model = DualAttentResnet()
 
     device = torch.device('cuda')
     model = model.to(device=device)

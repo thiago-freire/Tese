@@ -8,6 +8,7 @@ from sklearn.model_selection import train_test_split
 #import seaborn as sn
 #import pandas as pd
 #import matplotlib.pyplot as plt
+from pathlib import Path
 
 def seeding(seed):
     random.seed(seed)
@@ -23,25 +24,59 @@ def epoch_time(start_time, end_time):
     elapsed_mins = int(elapsed_time / 60)
     elapsed_secs = int(elapsed_time - (elapsed_mins * 60))
     return elapsed_mins, elapsed_secs
+    
+""" Get the class of the dataset """
+def get_class(dataset, refuge_subset=None):
+
+    if refuge_subset is not None:
+
+        df = pd.read_csv(f"{dataset}\\classes.csv")
+        df = df[["Filename", "Glaucoma"]]
+
+        if refuge_subset != "train":
+            df = df.loc[df["Filename"].str.startswith(refuge_subset, na=False)]
+        else:
+            df = df.loc[df["Filename"].str.startswith(('n', 'g'), na=False)]
+
+        return df.sort_values(by=["Filename"])["Glaucoma"].values.tolist()
+    
+    else:        
+
+        df = pd.read_csv(f"{dataset}\\classes.csv")
+        df = df[["Filename", "Glaucoma"]]
+
+        return df.sort_values(by=["Filename"])["Glaucoma"].values.tolist()
 
 """ Load Data """
-def loadData(Origa_path, Refuge_path):
+def loadData(Origa_path, Drishti_path, Refuge_path):
 
     origa_images = sorted(glob(os.path.join(Origa_path, 'Images/*.jpg')))
-    origa_masks = sorted(glob(os.path.join(Origa_path, 'Masks_Proc/*.png')))
-    origa_paths = list(zip(origa_images, origa_masks))
+    origa_masks = sorted(glob(os.path.join(Origa_path, 'Masks/*.png')))
+    origa_class = get_class(Origa_path)
 
-    train_x = sorted(glob(os.path.join(Refuge_path, 'train/Images/*.jpg')))
-    valid_x = sorted(glob(os.path.join(Refuge_path, 'val/Images/*.jpg')))
-    test_x = sorted(glob(os.path.join(Refuge_path, 'test/Images/*.jpg')))
+    origa_paths = list(zip(origa_images, origa_masks, origa_class))
 
-    train_y = sorted(glob(os.path.join(Refuge_path, 'train/Masks_Proc/*.png')))
-    valid_y = sorted(glob(os.path.join(Refuge_path, 'val/Masks_Proc/*.png')))
-    test_y = sorted(glob(os.path.join(Refuge_path, 'test/Masks_Proc/*.png')))
+    drishti_images = sorted(glob(os.path.join(Drishti_path, 'Images/*.png')))
+    drishti_masks = sorted(glob(os.path.join(Drishti_path, 'Masks/*.png')))
+    drishti_class = get_class(Drishti_path)
 
-    refuge_paths = list(zip(train_x, train_y))+list(zip(valid_x, valid_y))+list(zip(test_x, test_y))
+    drishti_paths = list(zip(drishti_images, drishti_masks, drishti_class))
 
-    return np.array(origa_paths), np.array(refuge_paths)
+    train_x = sorted(glob(os.path.join(Refuge_path, 'train\\Images\\*.jpg')))
+    valid_x = sorted(glob(os.path.join(Refuge_path, 'val\\Images\\*.jpg')))
+    test_x = sorted(glob(os.path.join(Refuge_path, 'test\\Images\\*.jpg')))
+
+    train_class = get_class(Refuge_path, 'train')
+    valid_class = get_class(Refuge_path, 'V')
+    test_class = get_class(Refuge_path, 'T')
+
+    train_y = sorted(glob(os.path.join(Refuge_path, 'train\\Masks\\*.png')))
+    valid_y = sorted(glob(os.path.join(Refuge_path, 'val\\Masks\\*.png')))
+    test_y = sorted(glob(os.path.join(Refuge_path, 'test\\Masks\\*.png')))
+
+    refuge_paths = list(zip(train_x, train_y, train_class))+list(zip(valid_x, valid_y, valid_class))+list(zip(test_x, test_y, test_class))
+
+    return np.array(origa_paths), np.array(drishti_paths), np.array(refuge_paths)
 
 def loadDataClassify(SGMD_path: str):
 
@@ -111,13 +146,13 @@ def loadDallysonData(base_path, all):
 
 if __name__ == '__main__':
 
-    # data = "/backup/thiago.freire/Dataset/REFUGE/other"
-    # (train_x, train_y), (valid_x, valid_y), (test_x, test_y) = loadData(data)
-    # print(len(train_x), len(valid_x), len(test_x))
-    # base = "C:\\Projetos\\Datasets\\thiago.freire\\"
-    # retorno = loadDallysonData(base, False)
-    # print(retorno.shape)
+    origa, drishti, refuge = loadData('D:\\Datasets\\croped\\ORIGA', 'D:\\Datasets\\croped\\Drishti-GS', 'D:\\Datasets\\croped\\REFUGE')
+    # sgmd = loadDataClassify('E:\\SGMD')
 
-    sgmd = loadDataClassify('E:\\SGMD')
+    # print(origa)
+    # print(drishti)
 
-    print(sgmd[0][0], sgmd[0][1])
+    for iten in refuge:
+        image_path = Path(iten[0])
+        classe = iten[2]
+        print(f"Image: {image_path.name}\t Class: {classe}\t Tipo: {type(classe)}")

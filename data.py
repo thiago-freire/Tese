@@ -10,6 +10,8 @@ from albumentations.pytorch import ToTensorV2
 
 from torch.utils.data import DataLoader
 
+from utils import loadData
+
 dimension = 256
 
 transform=A.Compose(
@@ -46,15 +48,19 @@ class DriveDataset(Dataset):
         image = cv2.imread(self.paths[index][0], cv2.IMREAD_COLOR)
 
         """ Reading mask """
-        mask = cv2.imread(self.paths[index][1], cv2.IMREAD_COLOR)
-        mask = mask[:,:,[1, 2]]
+        mask = cv2.imread(self.paths[index][1], cv2.IMREAD_GRAYSCALE)
+        
+        cup = (mask > 200).astype(np.uint8)
+        disc = (mask > 100).astype(np.uint8)
+
+        mask = np.stack([cup, disc], axis=-1)
 
         if not original:
             transformed = transform(image=image, mask=mask)
         else:
             transformed = to_tensor(image=image, mask=mask)
             
-        return transformed['image'].type(torch.FloatTensor), transformed['mask'].type(torch.FloatTensor)
+        return transformed['image'].type(torch.FloatTensor), transformed['mask'].type(torch.FloatTensor), torch.tensor(int(self.paths[index][2])).type(torch.FloatTensor)
 
     def __len__(self):
         return self.n_samples
@@ -294,17 +300,18 @@ if __name__ == '__main__':
     if os.name == 'posix':
         base = "/backup/thiago.freire/Dataset/"
     else:
-        base = "C:\\Projetos\\Datasets\\thiago.freire\\SMGD\\"
+        base = "D:\\Datasets\\croped\\"
         
-    # refuge = f"{base}REFUGE/other"
-    # origa = f"{base}ORIGA/"
+    refuge = f"{base}REFUGE\\"
+    origa = f"{base}ORIGA\\"
+    drishti = f"{base}Drishti-GS"
 
-    # origa_paths, refuge_paths = loadData(Refuge_path=refuge, Origa_path=origa)
-    # base = np.concatenate([origa_paths, refuge_paths], axis=0)
+    origa_paths, refuge_paths, drishti_paths = loadData(Refuge_path=refuge, Origa_path=origa, Drishti_path=drishti)
+    base = np.concatenate([origa_paths, refuge_paths, drishti_paths], axis=0)
     
-    dataset = SMDGDataset(base, "REFUGE1", 1, "_train")
+    dataset = DriveDataset(base, 1)
 
-    print(len(dataset))
+    # print(len(dataset))
  
     # dataset = ClassifyDataset(sgmd, 5)
 
@@ -319,34 +326,29 @@ if __name__ == '__main__':
         print(f"X com shape = {x.shape}")
         print(f"Y com shape = {y.shape}")
 
-        total = torch.concatenate([x,y.transpose(1,3)], dim=1)
+        # total = torch.concatenate([x,y], dim=-1)
 
-        y1 = total[:,3:5,:,:]
+        # y1 = total[:,3:5,:,:]
 
-        print(f"Total com shape = {total.shape}")
+        # print(f"Total com shape = {total.shape}")
 
-        print(f"Y1 com shape = {y1.shape}")
+        # print(f"Y1 com shape = {y1.shape}")
 
-        y1_sum = torch.sum(y1, dim=3)
+        # y1_sum = torch.sum(y1, dim=3)
 
-        y2_sum = torch.sum(y1, dim=2)
+        # y2_sum = torch.sum(y1, dim=2)
 
-        print(f"Y_sum com shape = {y1_sum.shape}")
-        print(f"Y_sum com shape = {y2_sum.shape}")
+        # print(f"Y_sum com shape = {y1_sum.shape}")
+        # print(f"Y_sum com shape = {y2_sum.shape}")
 
-        y1_max, _ = y1_sum.max(dim=2)
-        y2_max, _ = y2_sum.max(dim=2)
+        # y1_max, _ = y1_sum.max(dim=2)
+        # y2_max, _ = y2_sum.max(dim=2)
 
-        print(f"Y_max com shape = {y1_max.shape}")
-        print(f"Y_max com shape = {y2_max.shape}")
+        # print(f"Y_max com shape = {y1_max.shape}")
+        # print(f"Y_max com shape = {y2_max.shape}")
 
-        print(y1_max)
-        print(y2_max)
-        y1 = y1_max[:,1]/y1_max[:,0]
-        y2 = y2_max[:,1]/y2_max[:,0]
-        y_all = torch.concatenate([y1.unsqueeze(1), y2.unsqueeze(1)], dim=1)
-        print(y1)
-        print(y2)
-        print(y_all)
-        print(l)
+        # y1 = y1_max[:,1]/y1_max[:,0]
+        # y2 = y2_max[:,1]/y2_max[:,0]
+        # y_all = torch.concatenate([y1.unsqueeze(1), y2.unsqueeze(1)], dim=1)
+
         # break

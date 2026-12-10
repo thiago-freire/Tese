@@ -28,16 +28,138 @@ class SimAM(nn.Module):
         y = x_minus_mu_square / (4 * (x_minus_mu_square.sum(dim=[2,3], keepdim=True) / n + self.e_lambda)) + 0.5
 
         return x * self.activaton(y)
-    
+
+class ResBlockUP(nn.Module):
+
+    def __init__(self, in_c, out_c, skip):
+        super(ResBlockUP, self).__init__()
+
+        self.conv1 = nn.ConvTranspose2d(in_c, out_c, kernel_size=2, stride=2, padding=0)
+        self.bn1 = nn.BatchNorm2d(out_c)
+        
+        self.conv2 = nn.Conv2d(out_c*2, out_c, kernel_size=3, stride=1, padding=1, bias=False)
+        self.bn2 = nn.BatchNorm2d(out_c)
+
+        self.upsample = nn.Sequential(nn.Upsample(mode='bilinear', scale_factor=2), 
+                                      nn.Conv2d(in_c, out_c, kernel_size=1, stride=1, padding=0, bias=False))
+        
+        self.relu = nn.ReLU(inplace=True)
+
+        self.hasSkip = skip
+
+
+        if skip:
+            self.skipBlock = SimAM()
+
+    def forward(self, x: torch.Tensor, skip: torch.Tensor):
+        identity = self.upsample(x)
+        
+        out = self.conv1(x)
+        out = self.bn1(out)
+        out = self.relu(out)
+
+        if self.hasSkip:
+            skip = self.skipBlock(skip)
+
+        out = torch.cat([out, skip], axis=1)
+        
+        out = self.conv2(out)
+        out = self.bn2(out)
+        
+        out += identity
+        out = self.relu(out)
+        
+        return out
+
+class ConvBlockUP(nn.Module):
+
+    def __init__(self, in_c, out_c, skip):
+        super(ConvBlockUP, self).__init__()
+
+        self.conv1 = nn.ConvTranspose2d(in_c, out_c, kernel_size=2, stride=2, padding=0)
+        self.bn1 = nn.BatchNorm2d(out_c)
+        
+        self.conv2 = nn.Conv2d(out_c*2, out_c, kernel_size=3, stride=1, padding=1, bias=False)
+        self.bn2 = nn.BatchNorm2d(out_c)        
+        self.relu = nn.ReLU(inplace=True)
+
+        self.hasSkip = skip
+
+
+        if skip:
+            self.skipBlock = SimAM()
+
+    def forward(self, x: torch.Tensor, skip: torch.Tensor):
+        
+        out = self.conv1(x)
+        out = self.bn1(out)
+        out = self.relu(out)
+
+        if self.hasSkip:
+            skip = self.skipBlock(skip)
+
+        out = torch.cat([out, skip], axis=1)
+        
+        out = self.conv2(out)
+        out = self.bn2(out)
+        
+        out = self.relu(out)
+        
+        return out
+
+class ResBlockUPAT(nn.Module):
+
+    def __init__(self, in_c, out_c, skip):
+        super(ResBlockUPAT, self).__init__()
+
+        self.in_c = in_c
+        self.out_c = out_c
+
+        self.conv1 = nn.ConvTranspose2d(in_c, out_c, kernel_size=2, stride=2, padding=0)
+        self.bn1 = nn.BatchNorm2d(out_c)
+        
+        self.conv2 = nn.Conv2d(out_c*2, out_c, kernel_size=3, stride=1, padding=1, bias=False)
+        self.bn2 = nn.BatchNorm2d(out_c)
+
+        self.upsample = nn.Sequential(nn.Upsample(mode='bilinear', scale_factor=2), 
+                                      nn.Conv2d(in_c, out_c, kernel_size=1, stride=1, padding=0, bias=False))
+        self.at = SimAM()
+        self.relu = nn.ReLU(inplace=True)
+
+        self.hasSkip = skip
+
+        if skip:
+            self.skipBlock = SimAM()
+
+    def forward(self, x: torch.Tensor, skip: torch.Tensor):
+        identity = self.upsample(x)
+        
+        out = self.conv1(x)
+        out = self.bn1(out)
+        out = self.relu(out)
+
+        if self.hasSkip:
+            skip = self.skipBlock(skip)
+
+        out = torch.cat([out, skip], axis=1)
+        
+        out = self.conv2(out)
+        out = self.bn2(out)
+        att = self.at(identity)
+        out += att
+        out = self.relu(out)
+        
+        return out
+
 class DecorderBlock(nn.Module):
 
     def __init__(self, in_c, out_c):
         super().__init__()
 
-        self.deconvBlock = nn.ConvTranspose2d(in_c-out_c, in_c-out_c, kernel_size=2, stride=2, padding=0)
-        self.conv2 = nn.Sequential(nn.Conv2d(in_c, out_c, kernel_size=3, padding=1),
-                                    nn.BatchNorm2d(out_c),
-                                    nn.ReLU())
+        # self.deconvBlock = nn.ConvTranspose2d(in_c-out_c, in_c-out_c, kernel_size=2, stride=2, padding=0)
+        # self.conv2 = nn.Sequential(nn.Conv2d(in_c, out_c, kernel_size=3, padding=1),
+        #                             nn.BatchNorm2d(out_c),
+        #                             nn.ReLU())
 
     def forward(self, entrada: torch.Tensor, skip: torch.Tensor) -> torch.Tensor:
         x = self.deconvBlock(entrada)
@@ -55,8 +177,12 @@ class LastDecorderBlock(nn.Module):
         self.conv2 = nn.Sequential(nn.Conv2d(out_c, out_c, kernel_size=3, padding=1),
                                     nn.BatchNorm2d(out_c),
                                     nn.ReLU())
+        self.skipBlock = SimAM()
 
     def forward(self, entrada: torch.Tensor, skip: torch.Tensor) -> torch.Tensor:
+        
+        skip = self.skipBlock(skip)
+
         x = torch.cat([entrada, skip], axis=1)
         x = self.deconvBlock(x)
         x = self.conv2(x)

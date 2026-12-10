@@ -1,5 +1,5 @@
-from pytorch_grad_cam import GradCAM
-from pytorch_grad_cam.utils.image import show_cam_on_image
+# from pytorch_grad_cam import GradCAM
+# from pytorch_grad_cam.utils.image import show_cam_on_image
 import torch
 import numpy as np
 
@@ -68,14 +68,14 @@ class MyGradCAM:
                 # target_layers = [layer['enc'], layer['dec']]
                 targets = [SemanticSegmentationTarget(idx, car_mask_float)]
 
-                with GradCAM(model=modelWrapper[idx], target_layers=target_layers) as cam:
-                    grayscale_cam = cam(input_tensor=input, targets=targets)
+                # with GradCAM(model=modelWrapper[idx], target_layers=target_layers) as cam:
+                #     grayscale_cam = cam(input_tensor=input, targets=targets)
                     
-                    grayscale_cam = np.transpose(grayscale_cam, (1, 2, 0))
+                #     grayscale_cam = np.transpose(grayscale_cam, (1, 2, 0))
 
-                    cam_image = show_cam_on_image(image, grayscale_cam, use_rgb=True)
+                #     cam_image = show_cam_on_image(image, grayscale_cam, use_rgb=True)
 
-                    gc[category] = [cam_image, car_mask_float]
+                #     gc[category] = [cam_image, car_mask_float]
             out.append(gc)
 
         return out

@@ -13,7 +13,7 @@ from sklearn.metrics import accuracy_score, f1_score, jaccard_score, precision_s
 import albumentations as A
 from albumentations.pytorch import ToTensorV2
 
-from data import SMDGDataset
+from data import DriveDataset
 from dual_resnet_attention import DualAttentResnet
 
 from torchmetrics.segmentation import DiceScore, MeanIoU
@@ -31,53 +31,80 @@ from utils import loadData, seeding
 class Tester():
 
     def __init__(self, test, fold, base_results, k, checkpoint_path=None):
-        self.dataset = SMDGDataset(test, "REFUGE1", 1, "_train")
+        self.dataset = DriveDataset(test,  1)
         self.fold = fold
         self.k = k
         self.base_results = base_results
-        self.dice = DiceScore(num_classes=2, average='none')
-        self.iou = MeanIoU(num_classes=2, per_class=True)
-        self.acc_cup = BinaryAccuracy()
-        self.acc_disc = BinaryAccuracy()
-        self.pre_cup = BinaryPrecision()
-        self.pre_disc = BinaryPrecision()
-        self.rec_cup = BinaryRecall()
-        self.rec_disc = BinaryRecall()
+
+        self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+        # self.device = torch.device('cpu')
+
+        self.dice_disc = DiceScore(num_classes=2, include_background=False,
+                                   input_format="index").to(self.device)
+        self.dice_cup  = DiceScore(num_classes=2, include_background=False,
+                                   input_format="index").to(self.device)
+        self.iou_disc = MeanIoU(num_classes=2, include_background=False,
+                                input_format="index").to(self.device)
+        self.iou_cup = MeanIoU(num_classes=2, include_background=False,
+                               input_format="index").to(self.device)
+        self.acc_cup = BinaryAccuracy().to(self.device)
+        self.acc_disc = BinaryAccuracy().to(self.device)
+        self.pre_cup = BinaryPrecision().to(self.device)
+        self.pre_disc = BinaryPrecision().to(self.device)
+        self.rec_cup = BinaryRecall().to(self.device)
+        self.rec_disc = BinaryRecall().to(self.device)
 
         """ Hyperparameters """
         if checkpoint_path == None:
-            self.checkpoint_path = f"{self.base_results}fold/fold_{self.fold}/pretrained_ckpt/res_unet_double_back_decoder.pth"
+            self.checkpoint_path = f"{self.base_results}pretrained_ckpt/checkpoint.pth"
         else:
             self.checkpoint_path = checkpoint_path
 
-        if not os.path.isdir(f"{self.base_results}fold/fold_{self.fold}/output"):
-            os.mkdir(f"{self.base_results}fold/fold_{self.fold}/output")
+        if not os.path.isdir(f"{self.base_results}output/"):
+            os.mkdir(f"{self.base_results}output/")
 
-        if not os.path.isdir(f"{self.base_results}fold/fold_{self.fold}/results/"):
-            os.mkdir(f"{self.base_results}fold/fold_{self.fold}/results/")
+        if not os.path.isdir(f"{self.base_results}results/"):
+            os.mkdir(f"{self.base_results}results/")
 
-        if not os.path.isdir(f"{self.base_results}fold/fold_{self.fold}/grad_cam/"):
-            os.mkdir(f"{self.base_results}fold/fold_{self.fold}/grad_cam/")
+        if not os.path.isdir(f"{self.base_results}grad_cam/"):
+            os.mkdir(f"{self.base_results}grad_cam/")
 
-        if not os.path.isdir(f"{self.base_results}fold/fold_{self.fold}/results/"):
-            os.mkdir(f"{self.base_results}fold/fold_{self.fold}/results/")
 
-        if not os.path.isdir(f"{self.base_results}fold/fold_{self.fold}/grad_cam/"):
-            os.mkdir(f"{self.base_results}fold/fold_{self.fold}/grad_cam/")
+    @staticmethod
+    def _binarize(pred: torch.Tensor, threshold: float = 0.5) -> torch.Tensor:
+        if pred.dim() == 4:                 # (N, 1, H, W) -> (N, H, W)
+            pred = pred.squeeze(1)
+        if pred.is_floating_point():        # probabilidade ou logit
+            # se for logit (sem sigmoid na saída do modelo), use torch.sigmoid(pred) > threshold
+            pred = (pred > threshold)
+        return pred.long()
 
-    def calculate_metrics_3(self, y_true: torch.Tensor, 
-                          y_pred: torch.Tensor):
+    def calculate_metrics_segmentation(self, y_true: torch.Tensor, 
+                          pred_cup: torch.Tensor, pred_disc: torch.Tensor):
 
         # pred = torch.randint(0, 2, (10, 2, 256, 256))
-        pred_cup = y_pred[:,0,:,:].reshape(-1)
-        pred_disc = y_pred[:,1,:,:].reshape(-1)
+        # pred_cup = y_pred[:,0,:,:].reshape(-1)
+        # pred_disc = y_pred[:,1,:,:].reshape(-1)
 
         # target = torch.randint(0, 2, (10, 2, 256, 256))
-        target_cup = y_true[:,0,:,:].reshape(-1)
-        target_disc = y_true[:,1,:,:].reshape(-1)
 
-        self.dice.update(y_pred, y_true)
-        self.iou.update(y_pred, y_true)
+        cup_true =  y_true[0,:,:].long()
+        disc_true = y_true[1,:,:].long()
+        pred_cup = (pred_cup > 0.5).long()
+        pred_disc = (pred_disc > 0.5).long()
+
+        target_cup = cup_true.reshape(-1)
+        target_disc = disc_true.reshape(-1)
+
+
+        self.dice_disc.update(pred_disc, disc_true)
+        self.dice_cup.update(pred_cup, cup_true)
+        self.iou_disc.update(pred_disc, disc_true)
+        self.iou_cup.update(pred_cup, cup_true)
+
+        pred_cup = pred_cup.reshape(-1)
+        pred_disc = pred_disc.reshape(-1)
+
         self.acc_disc.update(pred_disc, target_disc)
         self.acc_cup.update(pred_cup, target_cup)
         self.pre_cup.update(pred_cup, target_cup)
@@ -85,56 +112,49 @@ class Tester():
         self.rec_cup.update(pred_cup, target_cup)
         self.rec_disc.update(pred_disc, target_disc)
 
-        dice_result = self.dice.compute()
-        iou_result = self.iou.compute()
+        dice_cup_result = self.dice_cup.compute()
+        iou_cup_result = self.iou_cup.compute()
+        dice_disc_result = self.dice_disc.compute()
+        iou_disc_result = self.iou_disc.compute()
 
         a_cup = self.acc_cup.compute()
-        a_disc = self.acc_cup.compute()
+        a_disc = self.acc_disc.compute()
         p_cup = self.pre_cup.compute()
-        p_disc = self.re_cup.compute()
+        p_disc = self.pre_disc.compute()
         r_cup = self.rec_cup.compute()
-        r_disc = self.rec_cup.compute()
+        r_disc = self.rec_disc.compute()
         
-        score_jaccard = {'disc':dice_result[1], 'cup':dice_result[0]}
-        score_f1 = {'disc':iou_result[1], 'cup':iou_result[0]}
+        score_jaccard = {'disc':dice_disc_result, 'cup':dice_cup_result}
+        score_f1 = {'disc':iou_disc_result, 'cup':iou_cup_result}
         score_recall = {'disc':r_disc, 'cup':r_cup}
         score_precision = {'disc':p_disc, 'cup':p_cup}
         score_acc = {'disc':a_disc, 'cup':a_cup}
 
         return {'jaccard': score_jaccard, 'f1': score_f1, 'recall': score_recall, 'precision': score_precision, 'accuracy': score_acc}
 
-    def calculate_metrics_2(self, y_true: torch.Tensor, 
+    def calculate_metrics_classification(self, y_true: torch.Tensor, 
                           y_pred: torch.Tensor):
 
-        y_pred= y_pred.cpu().numpy()
-        y_true = y_true.cpu().numpy()
 
         y_pred = (y_pred > 0.5) * 1
 
-        y_pred = y_pred.astype(dtype=np.uint8)
-        y_true = y_true.astype(dtype=np.uint8)
+        y_pred = y_pred.long()
+        y_pred = y_true.long()
 
-        y_pred = y_pred.flatten()
-        y_true = y_true.flatten()
+        self.acc_disc.update(y_pred, y_pred)
+        a_cup = self.acc_cup.compute()
+        # score_acc = accuracy_score(y_true=y_true, y_pred=y_pred)
 
-        score_jaccard = jaccard_score(y_true=y_true, y_pred=y_pred)
-        score_f1 = f1_score(y_true=y_true, y_pred=y_pred)
-        score_recall = recall_score(y_true=y_true, y_pred=y_pred)
-        score_precision =precision_score(y_true=y_true, y_pred=y_pred)
-        score_acc = accuracy_score(y_true=y_true, y_pred=y_pred)
+        return {'accuracy': a_cup}
 
-        return {'jaccard': score_jaccard, 'f1': score_f1, 'recall': score_recall, 'precision': score_precision, 'accuracy': score_acc}
+    def soma(self, all_score, score_segmentation, score_classification):
 
-    def soma(self, all_score, score):
-
-        for m_key, metric in score.items():
+        for m_key, metric in score_segmentation.items():
             for tag in metric.keys():
-                all_score[m_key][tag] += score[m_key][tag]
-        
-        # for m_key in score.keys():
-        #     all_score[m_key] += score[m_key]
-        
-        # print('saiu')
+                all_score[m_key][tag] += score_segmentation[m_key][tag]
+
+        all_score['classification']['accuracy'] += score_classification['accuracy']
+
     
     def mask_parse(self, mask: torch.Tensor):
 
@@ -212,17 +232,16 @@ class Tester():
 
             cont += 1
 
-    def run(self, classification: bool):
+    def run(self):
         
         """ Seeding """
         seeding(42)
 
         """ Load the checkpoint """
-        device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
         model = DualAttentResnet(self.k)
-        model = model.to(device)
-        model.load_state_dict(torch.load(self.checkpoint_path, map_location=device, weights_only=False))
+        model = model.to(self.device)
+        model.load_state_dict(torch.load(self.checkpoint_path, map_location=self.device, weights_only=False))
         model.setSegmentation(True)
         model.eval()
 
@@ -230,20 +249,19 @@ class Tester():
                          'f1': {'disc': 0.0, 'cup': 0.0}, 
                          'recall': {'disc': 0.0, 'cup': 0.0}, 
                          'precision': {'disc': 0.0, 'cup': 0.0}, 
-                         'accuracy': {'disc': 0.0, 'cup': 0.0}}
+                         'accuracy': {'disc': 0.0, 'cup': 0.0},
+                         'classification': {'accuracy': 0.0}}
         
         time_taken = []
 
-        with open(f"{self.base_results}fold/fold_{self.fold}/output/out_metrics_double_back_decoder.csv", "w") as file:
+        with open(f"{self.base_results}output/out_metrics_segmentation.csv", "w") as file:
             file.write("arquivo;jaccard-disc;jaccard-cup;")
             file.write("f1-disc;f1-cup;f1-merge;recall-disc;recall-cup;")
             file.write("precision-disc;precision-cup;")
             file.write("accuracy-disc;accuracy-cup;\n")
-        # with open(f"{self.base_results}fold/fold_{self.fold}/output/out_metrics_double_back_decoder.csv", "w") as file:
-        #     file.write("arquivo;jaccard;")
-        #     file.write("f1;recall;")
-        #     file.write("precision;")
-        #     file.write("accuracy;\n")
+
+        with open(f"{self.base_results}output/out_metrics_classification.csv", "w") as file:
+                    file.write("arquivo;predito;real;\n")
 
         loader = DataLoader(
             dataset = self.dataset,
@@ -254,19 +272,20 @@ class Tester():
         
         cont = 1
 
-        for image, mask in tqdm(loader, desc="Processando..."):
+        for image, mask, label in tqdm(loader, desc="Processando..."):
 
-            image = image.to(device=device)
-            mask = mask.to(device=device)
+            image = image.to(device=self.device)
+            mask = mask.to(device=self.device)
             mask = mask.transpose(1,3)
             total = torch.concatenate([image,mask], dim=1)
 
             # print(image.shape, mask.shape)
             with torch.no_grad():
                 """ Prediction and Calculating FPS """
+                model.setSegmentation(True)
+
                 start_time = time.time()
-                # y_disc_pred, y_cup_pred = model(image)
-                vet_pred_y = model(total)
+                vet_pred_y = model(image)
                 index = len(vet_pred_y) - 1
 
                 pred_y = vet_pred_y[index]
@@ -277,29 +296,33 @@ class Tester():
                 y_disc_pred = torch.sigmoid(y_disc_pred)
                 y_cup_pred = torch.sigmoid(y_cup_pred)
 
+                model.setSegmentation(False)
+
+                vet_pred_y = model(total)
+                index = len(vet_pred_y) - 1
+
+                pred_y = vet_pred_y[index]
+
                 total_time = time.time() - start_time
                 time_taken.append(total_time)
 
                 mask = mask.squeeze()
-                score = self.calculate_metrics_3(mask, y_disc_pred, y_cup_pred)
-                # score = self.calculate_metrics(mask, pred_y_boundary)
-                self.soma(metrics_score, score)
-            
-            with open(f"{self.base_results}fold/fold_{self.fold}/output/out_metrics_double_back_decoder.csv", "a") as file:
-                file.write(f"{cont:03}.png;")
-                file.write(f"{score['jaccard']['disc']:1.4f};{score['jaccard']['cup']:1.4f};"+
-                        f"{score['f1']['disc']:1.4f};{score['f1']['cup']:1.4f};"+
-                        f"{score['recall']['disc']:1.4f};{score['recall']['cup']:1.4f};"+
-                        f"{score['precision']['disc']:1.4f};{score['precision']['cup']:1.4f};"+
-                        f"{score['accuracy']['disc']:1.4f};{score['accuracy']['cup']:1.4f}\n")
+                score_segmentation = self.calculate_metrics_segmentation(mask, y_disc_pred, y_cup_pred)
+                score_classification = self.calculate_metrics_classification(mask, pred_y)
 
-            # with open(f"{self.base_results}fold/fold_{self.fold}/output/out_metrics_double_back_decoder.csv", "a") as file:
-            #     file.write(f"{cont:03}.png;")
-            #     file.write(f"{score['jaccard']:1.4f};"+
-            #             f"{score['f1']:1.4f};"+
-            #             f"{score['recall']:1.4f};"+
-            #             f"{score['precision']:1.4f};"+
-            #             f"{score['accuracy']:1.4f}\n")
+                self.soma(metrics_score, score_segmentation, score_classification)
+            
+            with open(f"{self.base_results}output/out_metrics_segmentation.csv", "a") as file:
+                file.write(f"{cont:03}.png;")
+                file.write(f"{score_segmentation['jaccard']['disc']:1.4f};{score_segmentation['jaccard']['cup']:1.4f};"+
+                        f"{score_segmentation['f1']['disc']:1.4f};{score_segmentation['f1']['cup']:1.4f};"+
+                        f"{score_segmentation['recall']['disc']:1.4f};{score_segmentation['recall']['cup']:1.4f};"+
+                        f"{score_segmentation['precision']['disc']:1.4f};{score_segmentation['precision']['cup']:1.4f};"+
+                        f"{score_segmentation['accuracy']['disc']:1.4f};{score_segmentation['accuracy']['cup']:1.4f}\n")
+
+            with open(f"{self.base_results}output/out_metrics_classification.csv", "a") as file:
+                file.write(f"{cont:03}.png;")
+                file.write(f"{pred_y.item():1.4f};{label.item():1.4f}\n")
 
             """ Saving masks """
             ori_mask_disc = self.mask_parse(mask[0,:,:])
@@ -319,8 +342,8 @@ class Tester():
                 [image, line, ori_mask_cup, line, y_cup_pred], axis=1
             )
             
-            cv2.imwrite(f"{self.base_results}fold/fold_{self.fold}/results/{cont:03}_disc.png", cat_images_disc)
-            cv2.imwrite(f"{self.base_results}fold/fold_{self.fold}/results/{cont:03}_cup.png", cat_images_cup)
+            cv2.imwrite(f"{self.base_results}results/{cont:03}_disc.png", cat_images_disc)
+            cv2.imwrite(f"{self.base_results}results/{cont:03}_cup.png", cat_images_cup)
             
             cont += 1
 
@@ -334,31 +357,17 @@ class Tester():
                      'cup':metrics_score['precision']['cup']/len(loader)}
         accuracy = {'disc':metrics_score['accuracy']['disc']/len(loader), 
                     'cup':metrics_score['accuracy']['cup']/len(loader)}
-
-        # jaccard = metrics_score['jaccard']/len(loader)
-        # f1 = metrics_score['f1']/len(loader)
-        # recall = metrics_score['recall']/len(loader)
-        # precision = metrics_score['precision']/len(loader)
-        # accuracy = metrics_score['accuracy']/len(loader)
         
-        with open(f"{self.base_results}fold/fold_{self.fold}/output/out.txt", "w") as file:
+        with open(f"{self.base_results}output/out.txt", "w") as file:
             file.write(f"Jaccard:\n\tDisc - {jaccard['disc']:1.4f}\n\tCup - {jaccard['cup']:1.4f}\n"+
                         f"F1:\n\tDisc - {f1['disc']:1.4f}\n\tCup - {f1['cup']:1.4f}\n"+
                         f"Recall:\n\tDisc - {recall['disc']:1.4f}\n\tCup - {recall['cup']:1.4f}\n"+
                         f"Precision:\n\tDisc - {precision['disc']:1.4f}\n\tCup - {precision['cup']:1.4f}\n"+
                         f"Acc:\n\tDisc - {accuracy['disc']:1.4f}\n\tCup - {accuracy['cup']:1.4f}\n")
 
-        # with open(f"{self.base_results}fold/fold_{self.fold}/output/out.txt", "w") as file:
-        #     file.write(f"Jaccard: {jaccard:1.4f}\n"+
-        #                 f"F1: {f1:1.4f}\n"+
-        #                 f"Recall: {recall:1.4f}\n"+
-        #                 f"Precision: {precision:1.4f}\n"+
-        #                 f"Acc: {accuracy:1.4f}\n")
             
             fps = 1/np.mean(time_taken)
             file.write(f"FPS: {fps}")
-        
-        return jaccard['disc'], jaccard['cup'], f1['disc'], f1['cup']
 
 if __name__ == "__main__":
 

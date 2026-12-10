@@ -1,22 +1,23 @@
 import os
-from train_loss import Trainer
+os.environ['CUDA_LAUNCH_BLOCKING']="1"
+os.environ["NO_ALBUMENTATIONS_UPDATE"] = '1'
+os.environ['TORCH_USE_CUDA_DSA'] = "1"
+
+from train import Trainer
 from utils import loadDallysonData, loadData
-from test_loss import Tester
+from test import Tester
 import numpy as np
 from sklearn.model_selection import train_test_split, KFold
 import optuna
 # Press Shift+F10 to execute it or replace it with your code.
 # Press Double Shift to search everywhere for classes, files, tool windows, actions, and settings.
 
-os.environ["NO_ALBUMENTATIONS_UPDATE"] = '1'
-os.environ['CUDA_LAUNCH_BLOCKING']="1"
-os.environ['TORCH_USE_CUDA_DSA'] = "1"
 
 def model(k = 3, batch_size = 35, epochs = 20,  
           n_folds = 5, albu_scale=3, 
           alfa_loss=0.5, alfa_class=0.5):
 
-    lr = 1e-3 #+ (batch_size - 10)*((1e-4 - 1e-2)/(25))    
+    lr = 1e-4 #+ (batch_size - 10)*((1e-4 - 1e-2)/(25))    
 
     base = ""
     base_results = ""
@@ -24,21 +25,17 @@ def model(k = 3, batch_size = 35, epochs = 20,
         base = "/backup/thiago.freire/Dataset/"
         base_results = "/backup/thiago.freire/results/cascade/"
     else:
-        base = "C:/Projetos/Datasets/thiago.freire/"
-        base_results = "E:\\results\\double_back_decoder\\"
+        base = "D:\\Datasets\\croped\\"
+        base_results = "D:\\Documentos\\results\\tese\\"
         
-    refuge = f"{base}REFUGE/other"
-    origa = f"{base}ORIGA/"
-    sgmd = f"{base}SMGD"
+    refuge = f"{base}REFUGE\\"
+    origa = f"{base}ORIGA\\"
+    drishti = f"{base}Drishti-GS"
     
     if not os.path.isdir(f"{base_results}fold/"):
         os.mkdir(f"{base_results}fold/")
 
-    origa_paths, refuge_paths = loadData(Refuge_path=refuge, Origa_path=origa)
-    # paths = loadDallysonData(base, False)
-
-    # print(len(origa_paths), len(refuge_paths))
-    # return
+    origa_paths, refuge_paths, drishti_paths = loadData(Refuge_path=refuge, Origa_path=origa, Drishti_path=drishti)
 
     if n_folds != 1:
 
@@ -113,23 +110,20 @@ def model(k = 3, batch_size = 35, epochs = 20,
         
     else: 
 
+        # train = np.concatenate([origa_paths, refuge_paths, drishti_paths], axis=0)
         train = np.concatenate([origa_paths, refuge_paths], axis=0)
         train, validation = train_test_split(train, test_size=0.15)
         train, test = train_test_split(train, test_size=0.15)
 
         print(f"Treino: {len(train)}\tValidação: {len(validation)}\tTeste: {len(test)}" )
 
-        for base in ['REFUGE1', 'G1020', 'ORIGA']:
-
-            trainer = Trainer(sgmd, base, 7, scale=albu_scale, base_results=base_results, k=k)
-            trainer.setHyperParam(lr=lr, batch_size=batch_size, epochs=epochs, 
+        trainer = Trainer(train, validation, base, 7, scale=albu_scale, base_results=base_results, k=k)
+        trainer.setHyperParam(lr=lr, batch_size=batch_size, epochs=epochs, 
                                 alfa_loss=alfa_loss, alfa_class=0.41)
-            trainer.run(True)
+        trainer.run()
 
-        # tester = Tester(test, 7, base_results, k)
-        # tester.run()
-
-        # trainer.run(False)
+        tester = Tester(test, 7, base_results, k)
+        tester.run()
 
 def objective(trial: optuna.Trial):
 
@@ -160,9 +154,9 @@ def runOptuna():
 # Press the green button in the gutter to run the script.
 if __name__ == '__main__':
 
-    model(k = 2, batch_size = 13, epochs = 50,  
-          n_folds = 1, albu_scale = 2, 
-          alfa_loss = 0.61)
+    model(k = 2, batch_size = 14, epochs = 100 ,  
+          n_folds = 1, albu_scale = 3, 
+          alfa_loss = 0.61, alfa_class = 0.41)
             
     # iou_disc, iou_cup, dice_disc, dice_cup = model(n_folds=1)
     
