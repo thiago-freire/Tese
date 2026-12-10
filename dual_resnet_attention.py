@@ -336,13 +336,11 @@ class DualAttentResnet(nn.Module):
 
     def forward(self, input: torch.Tensor):
 
-
-        return self.__forwardSeg(input)
-        # if self.segmentation:
-        #     return self.__forwardSeg(input)
-        # else:
-        #     x, y = input[:,0:3,:,:], input[:,3:5,:,:]
-        #     return self.__forwardClass(x, y)
+        if self.segmentation:
+            return self.__forwardSeg(input)
+        else:
+            x, y = input[:,0:3,:,:], input[:,3:5,:,:]
+            return self.__forwardClass(x, y)
 
 
 if __name__ == '__main__':
