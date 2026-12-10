@@ -22,8 +22,8 @@ def model(k = 3, batch_size = 35, epochs = 20,
     base = ""
     base_results = ""
     if os.name == 'posix':
-        base = "/backup/thiago.freire/Dataset/"
-        base_results = "/backup/thiago.freire/results/cascade/"
+        base = "/backup/thiago.freire/Dataset/croped/"
+        base_results = "/backup/thiago.freire/results/tese/"
     else:
         base = "D:\\Datasets\\croped\\"
         base_results = "D:\\Documentos\\results\\tese\\"
