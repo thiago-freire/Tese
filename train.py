@@ -35,6 +35,8 @@ class Trainer():
 
         self.pesos = (torch.softmax(torch.FloatTensor([(i+1)*fator for i in range(self.k)]), dim=0)).tolist()
 
+        self.pesos = [peso * self.k for peso in self.pesos]
+
         self.base = base
 
         """ Dataset and loader """

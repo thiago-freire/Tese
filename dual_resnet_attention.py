@@ -113,7 +113,7 @@ class DualAttentResnet(nn.Module):
 
         d = nn.ModuleList()
         d.append(ResBlockUP(512, 256, True))
-        d.append(ConvBlockUP(256, 128, True))
+        d.append(ResBlockUPAT(256, 128, True))
         d.append(ResBlockUPAT(128, 64, True))
         d.append(LastDecorderBlock(128, 64))
         d.append(SegHEAD(64, 16, 2))
@@ -336,11 +336,13 @@ class DualAttentResnet(nn.Module):
 
     def forward(self, input: torch.Tensor):
 
-        if self.segmentation:
-            return self.__forwardSeg(input)
-        else:
-            x, y = input[:,0:3,:,:], input[:,3:5,:,:]
-            return self.__forwardClass(x, y)
+
+        return self.__forwardSeg(input)
+        # if self.segmentation:
+        #     return self.__forwardSeg(input)
+        # else:
+        #     x, y = input[:,0:3,:,:], input[:,3:5,:,:]
+        #     return self.__forwardClass(x, y)
 
 
 if __name__ == '__main__':

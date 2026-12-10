@@ -317,14 +317,27 @@ if __name__ == '__main__':
 
     train_loader = DataLoader(
                 dataset=dataset,
-                batch_size=10,
+                batch_size=1,
                 shuffle=True,
                 num_workers=2
             )
 
     for x, y, l in train_loader:
-        print(f"X com shape = {x.shape}")
-        print(f"Y com shape = {y.shape}")
+        # print(f"X com shape = {x.shape}")
+        # print(f"Y com shape = {y.shape}")
+        y = y.transpose(1, 3)
+
+        disc = y[:,1,:,:].squeeze()
+        cup = y[:,0,:,:].squeeze()
+
+        print(f"Disc com shape = {disc.shape}")
+        print(f"Cup com shape = {cup.shape}")
+        print(f"Max Disc = {disc.max()}")
+        print(f"Max Cup = {cup.max()}")
+        print(f"Min Disc = {disc.min()}")
+        print(f"Min Cup = {cup.min()}")
+        # print(f"Max Disc = {disc.max(dim=1)}")
+        # print(f"Max Cup = {cup.max(dim=1)}")
 
         # total = torch.concatenate([x,y], dim=-1)
 

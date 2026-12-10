@@ -290,8 +290,8 @@ class Tester():
 
                 pred_y = vet_pred_y[index]
 
-                y_disc_pred = pred_y[0].squeeze()
-                y_cup_pred = pred_y[1].squeeze()
+                y_disc_pred = pred_y[:,1,:,:].squeeze()
+                y_cup_pred = pred_y[:,0,:,:].squeeze()
 
                 y_disc_pred = torch.sigmoid(y_disc_pred)
                 y_cup_pred = torch.sigmoid(y_cup_pred)

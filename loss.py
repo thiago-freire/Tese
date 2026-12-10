@@ -196,7 +196,9 @@ class DiceBCELoss(nn.Module):
     def forward(self, inputs: torch.Tensor, targets: torch.Tensor, smooth=0.0001):
 
         #comment out if your model contains a sigmoid or equivalent activation layer
-        inputs = torch.softmax(inputs, dim=1)
+        # inputs = torch.softmax(inputs, dim=1)
+        for c in range(0,self.num_classes):
+            inputs[:, c, :, :] = torch.sigmoid(inputs[:, c, :, :])
 
         #flatten label and prediction tensors
         # targets = targets.view(-1)

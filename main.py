@@ -17,7 +17,7 @@ def model(k = 3, batch_size = 35, epochs = 20,
           n_folds = 5, albu_scale=3, 
           alfa_loss=0.5, alfa_class=0.5):
 
-    lr = 1e-4 #+ (batch_size - 10)*((1e-4 - 1e-2)/(25))    
+    lr = 1e-3 #+ (batch_size - 10)*((1e-4 - 1e-2)/(25))    
 
     base = ""
     base_results = ""
@@ -155,8 +155,8 @@ def runOptuna():
 if __name__ == '__main__':
 
     model(k = 2, batch_size = 14, epochs = 100 ,  
-          n_folds = 1, albu_scale = 3, 
-          alfa_loss = 0.61, alfa_class = 0.41)
+          n_folds = 1, albu_scale = 2, 
+          alfa_loss = 0.61, alfa_class = 0.6)
             
     # iou_disc, iou_cup, dice_disc, dice_cup = model(n_folds=1)
     
