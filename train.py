@@ -63,7 +63,7 @@ class Trainer():
         pesos = self.pesos  # calculado uma vez no __init__
         return sum(w * loss_fn(p, target) for w, p in zip(pesos, preds))
 
-    def setHyperParam(self, lr, batch_size, epochs, alfa_loss, alfa_class):
+    def setHyperParam(self, lr: float, batch_size: int, epochs: int, alfa_loss: float, alfa_class: list[float]):
 
         """ Hyperparameters """
         self.lr = lr

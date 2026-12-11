@@ -187,7 +187,7 @@ class BoundaryLossSigmoid(nn.Module):
 
 class DiceBCELoss(nn.Module):
     
-    def __init__(self, alfa: float, alfa_class: float, num_classes=2):
+    def __init__(self, alfa: float, alfa_class: list[float], num_classes=2):
         super(DiceBCELoss, self).__init__()
         self.num_classes = num_classes
         self.alfa = alfa
@@ -214,7 +214,7 @@ class DiceBCELoss(nn.Module):
             intersection = (inputs_ * targets_).sum()
             dice_loss = 1 - (2.*intersection + smooth)/(inputs_.sum() + targets_.sum() + smooth)
             BCE = self.alfa * F.binary_cross_entropy(inputs_, targets_, reduction='mean') + (1 - self.alfa) * dice_loss
-            losses.append(BCE * abs(c-self.alfa_class))
+            losses.append(BCE * self.alfa_class[c])
 
         return torch.sum(torch.stack(losses))
 
