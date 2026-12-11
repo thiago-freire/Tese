@@ -109,8 +109,8 @@ def model(k = 3, batch_size = 35, epochs = 20,
         
     else: 
 
-        # train = np.concatenate([origa_paths, refuge_paths, drishti_paths], axis=0)
-        train = np.concatenate([origa_paths, refuge_paths], axis=0)
+        train = np.concatenate([origa_paths, refuge_paths, drishti_paths], axis=0)
+        # train = np.concatenate([origa_paths, refuge_paths], axis=0)
         train, validation = train_test_split(train, test_size=0.15)
         train, test = train_test_split(train, test_size=len(validation))
 
