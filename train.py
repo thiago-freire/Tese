@@ -22,7 +22,7 @@ from tqdm import tqdm
 
 class Trainer():
 
-    def __init__(self, train, val, base, fold, scale, base_results, k):
+    def __init__(self, train, val, fold, scale, base_results, k):
 
         self.fold = fold
         self.base_results = base_results
@@ -90,8 +90,8 @@ class Trainer():
 
         for x, y, _ in tqdm(loader):
 
-            x = x.to(self.device, non_blocking=True)
-            y = y.to(self.device, non_blocking=True).transpose(1, 3)
+            x = x.to(device, non_blocking=True)
+            y = y.to(device, non_blocking=True).transpose(1, 3)
 
             optimizer.zero_grad(set_to_none=True)
 

@@ -1,5 +1,5 @@
 import os
-os.environ['CUDA_LAUNCH_BLOCKING']="1"
+# os.environ['CUDA_LAUNCH_BLOCKING']="1"
 os.environ["NO_ALBUMENTATIONS_UPDATE"] = '1'
 os.environ['TORCH_USE_CUDA_DSA'] = "1"
 
@@ -28,12 +28,11 @@ def model(k = 3, batch_size = 35, epochs = 20,
         base = "D:\\Datasets\\croped\\"
         base_results = "D:\\Documentos\\results\\tese\\"
         
-    refuge = f"{base}REFUGE\\"
-    origa = f"{base}ORIGA\\"
+    refuge = f"{base}REFUGE"
+    origa = f"{base}ORIGA"
     drishti = f"{base}Drishti-GS"
     
-    if not os.path.isdir(f"{base_results}fold/"):
-        os.mkdir(f"{base_results}fold/")
+    os.makedirs(f"{base_results}fold/", exist_ok=True)
 
     origa_paths, refuge_paths, drishti_paths = loadData(Refuge_path=refuge, Origa_path=origa, Drishti_path=drishti)
 
@@ -113,14 +112,14 @@ def model(k = 3, batch_size = 35, epochs = 20,
         # train = np.concatenate([origa_paths, refuge_paths, drishti_paths], axis=0)
         train = np.concatenate([origa_paths, refuge_paths], axis=0)
         train, validation = train_test_split(train, test_size=0.15)
-        train, test = train_test_split(train, test_size=0.15)
+        train, test = train_test_split(train, test_size=len(validation))
 
         print(f"Treino: {len(train)}\tValidação: {len(validation)}\tTeste: {len(test)}" )
 
-        trainer = Trainer(train, validation, base, 7, scale=albu_scale, base_results=base_results, k=k)
-        trainer.setHyperParam(lr=lr, batch_size=batch_size, epochs=epochs, 
-                                alfa_loss=alfa_loss, alfa_class=0.41)
-        trainer.run()
+        # trainer = Trainer(train, validation, 7, scale=albu_scale, base_results=base_results, k=k)
+        # trainer.setHyperParam(lr=lr, batch_size=batch_size, epochs=epochs, 
+        #                         alfa_loss=alfa_loss, alfa_class=alfa_class)
+        # trainer.run()
 
         tester = Tester(test, 7, base_results, k)
         tester.run()

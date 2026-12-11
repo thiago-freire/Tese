@@ -60,14 +60,11 @@ class Tester():
         else:
             self.checkpoint_path = checkpoint_path
 
-        if not os.path.isdir(f"{self.base_results}output/"):
-            os.mkdir(f"{self.base_results}output/")
+        os.makedirs(f"{self.base_results}output/", exist_ok=True)
 
-        if not os.path.isdir(f"{self.base_results}results/"):
-            os.mkdir(f"{self.base_results}results/")
+        os.makedirs(f"{self.base_results}results/", exist_ok=True)
 
-        if not os.path.isdir(f"{self.base_results}grad_cam/"):
-            os.mkdir(f"{self.base_results}grad_cam/")
+        os.makedirs(f"{self.base_results}grad_cam/", exist_ok=True)
 
 
     @staticmethod
@@ -79,8 +76,7 @@ class Tester():
             pred = (pred > threshold)
         return pred.long()
 
-    def calculate_metrics_segmentation(self, y_true: torch.Tensor, 
-                          pred_cup: torch.Tensor, pred_disc: torch.Tensor):
+    def calculate_metrics_segmentation(self, y: torch.Tensor, pred: torch.Tensor):
 
         # pred = torch.randint(0, 2, (10, 2, 256, 256))
         # pred_cup = y_pred[:,0,:,:].reshape(-1)
@@ -88,14 +84,13 @@ class Tester():
 
         # target = torch.randint(0, 2, (10, 2, 256, 256))
 
-        cup_true =  y_true[0,:,:].long()
-        disc_true = y_true[1,:,:].long()
-        pred_cup = (pred_cup > 0.5).long()
-        pred_disc = (pred_disc > 0.5).long()
+        cup_true =  y[0,:,:].long()
+        disc_true = y[1,:,:].long()
+        pred_cup = (pred[:,0,:,:] > 0.5).long().squeeze()
+        pred_disc = (pred[:,1,:,:] > 0.5).long().squeeze()
 
         target_cup = cup_true.reshape(-1)
         target_disc = disc_true.reshape(-1)
-
 
         self.dice_disc.update(pred_disc, disc_true)
         self.dice_cup.update(pred_cup, cup_true)
@@ -277,7 +272,6 @@ class Tester():
             image = image.to(device=self.device)
             mask = mask.to(device=self.device)
             mask = mask.transpose(1,3)
-            total = torch.concatenate([image,mask], dim=1)
 
             # print(image.shape, mask.shape)
             with torch.no_grad():
@@ -288,27 +282,26 @@ class Tester():
                 vet_pred_y = model(image)
                 index = len(vet_pred_y) - 1
 
+                mask = mask.squeeze()
+
                 pred_y = vet_pred_y[index]
 
-                y_disc_pred = pred_y[:,1,:,:].squeeze()
-                y_cup_pred = pred_y[:,0,:,:].squeeze()
-
-                y_disc_pred = torch.sigmoid(y_disc_pred)
-                y_cup_pred = torch.sigmoid(y_cup_pred)
+                for c in range(0,pred_y.shape[0]):
+                    pred_y[:, c, :, :] = torch.sigmoid(pred_y[:, c, :, :])
 
                 model.setSegmentation(False)
 
-                vet_pred_y = model(total)
-                index = len(vet_pred_y) - 1
+                total = torch.concatenate([image,pred_y], dim=1)
 
-                pred_y = vet_pred_y[index]
+                vet_pred = model(total)
+
+                pred = vet_pred[index]
 
                 total_time = time.time() - start_time
                 time_taken.append(total_time)
 
-                mask = mask.squeeze()
-                score_segmentation = self.calculate_metrics_segmentation(mask, y_disc_pred, y_cup_pred)
-                score_classification = self.calculate_metrics_classification(mask, pred_y)
+                score_segmentation = self.calculate_metrics_segmentation(mask, pred_y)
+                score_classification = self.calculate_metrics_classification(mask, pred)
 
                 self.soma(metrics_score, score_segmentation, score_classification)
             
@@ -322,13 +315,13 @@ class Tester():
 
             with open(f"{self.base_results}output/out_metrics_classification.csv", "a") as file:
                 file.write(f"{cont:03}.png;")
-                file.write(f"{pred_y.item():1.4f};{label.item():1.4f}\n")
+                file.write(f"{pred.item():1.4f};{label.item():1.4f}\n")
 
             """ Saving masks """
-            ori_mask_disc = self.mask_parse(mask[0,:,:])
-            ori_mask_cup = self.mask_parse(mask[1,:,:])
-            y_disc_pred = self.mask_parse(y_disc_pred)
-            y_cup_pred = self.mask_parse(y_cup_pred)
+            ori_mask_cup = self.mask_parse(mask[0,:,:])
+            ori_mask_disc = self.mask_parse(mask[1,:,:])
+            y_cup_pred = self.mask_parse(pred_y[:,0,:,:].squeeze())
+            y_disc_pred = self.mask_parse(pred_y[:,1,:,:].squeeze())
             line = np.ones((dimension, 5, 3)) * 128
 
             image = image.squeeze().cpu().numpy()
