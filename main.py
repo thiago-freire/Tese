@@ -153,7 +153,7 @@ def runOptuna():
 # Press the green button in the gutter to run the script.
 if __name__ == '__main__':
 
-    model(k = 2, batch_size = 14, epochs = 100 ,  
+    model(k = 2, batch_size = 12, epochs = 100 ,  
           n_folds = 1, albu_scale = 3, 
           alfa_loss = 0.61, alfa_class = [1.4, 0.6])
             
