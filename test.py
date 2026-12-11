@@ -66,7 +66,6 @@ class Tester():
 
         os.makedirs(f"{self.base_results}grad_cam/", exist_ok=True)
 
-
     @staticmethod
     def _binarize(pred: torch.Tensor, threshold: float = 0.5) -> torch.Tensor:
         if pred.dim() == 4:                 # (N, 1, H, W) -> (N, H, W)
@@ -150,9 +149,9 @@ class Tester():
 
         all_score['classification']['accuracy'] += score_classification['accuracy']
 
-    
     def mask_parse(self, mask: torch.Tensor):
 
+        mask = (mask > 0.5).long()
         mask = mask.cpu().numpy()
         mask = mask * 254
         mask = np.expand_dims(a=mask, axis=2)
@@ -318,23 +317,26 @@ class Tester():
                 file.write(f"{pred.item():1.4f};{label.item():1.4f}\n")
 
             """ Saving masks """
-            ori_mask_cup = self.mask_parse(mask[0,:,:])
-            ori_mask_disc = self.mask_parse(mask[1,:,:])
-            y_cup_pred = self.mask_parse(pred_y[:,0,:,:].squeeze())
-            y_disc_pred = self.mask_parse(pred_y[:,1,:,:].squeeze())
+            ori_mask_cup = self.mask_parse(mask[0,:,:]).astype(np.uint8)
+            ori_mask_disc = self.mask_parse(mask[1,:,:]).astype(np.uint8)
+            y_cup_pred = self.mask_parse(pred_y[:,0,:,:].squeeze()).astype(np.uint8)
+            y_disc_pred = self.mask_parse(pred_y[:,1,:,:].squeeze()).astype(np.uint8)
             line = np.ones((dimension, 5, 3)) * 128
 
             image = image.squeeze().cpu().numpy()
             image = np.transpose(image, (1, 2, 0))
 
+            image = cv2.normalize(image, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+
             cat_images_disc = np.concatenate(
                 [image, line, ori_mask_disc, line, y_disc_pred], axis=1
-            )
+            ).astype(np.uint8)
+
 
             cat_images_cup = np.concatenate(
                 [image, line, ori_mask_cup, line, y_cup_pred], axis=1
-            )
-            
+            ).astype(np.uint8)
+
             cv2.imwrite(f"{self.base_results}results/{cont:03}_disc.png", cat_images_disc)
             cv2.imwrite(f"{self.base_results}results/{cont:03}_cup.png", cat_images_cup)
             

@@ -37,8 +37,6 @@ class Trainer():
 
         self.pesos = [peso * self.k for peso in self.pesos]
 
-        self.base = base
-
         """ Dataset and loader """
         self.train_set = DriveDataset(train, scale)
         self.val_set = DriveDataset(val, scale)

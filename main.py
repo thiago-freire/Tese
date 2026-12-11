@@ -116,10 +116,10 @@ def model(k = 3, batch_size = 35, epochs = 20,
 
         print(f"Treino: {len(train)}\tValidação: {len(validation)}\tTeste: {len(test)}" )
 
-        # trainer = Trainer(train, validation, 7, scale=albu_scale, base_results=base_results, k=k)
-        # trainer.setHyperParam(lr=lr, batch_size=batch_size, epochs=epochs, 
-        #                         alfa_loss=alfa_loss, alfa_class=alfa_class)
-        # trainer.run()
+        trainer = Trainer(train, validation, 7, scale=albu_scale, base_results=base_results, k=k)
+        trainer.setHyperParam(lr=lr, batch_size=batch_size, epochs=epochs, 
+                                alfa_loss=alfa_loss, alfa_class=alfa_class)
+        trainer.run()
 
         tester = Tester(test, 7, base_results, k)
         tester.run()
