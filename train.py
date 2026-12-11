@@ -77,7 +77,7 @@ class Trainer():
         summary(self.model, (self.batch_size, 3, 256, 256), device=self.device, depth=4)
 
     def train(self, loader: DataLoader, optimizer: torch.optim.Adam, 
-              loss_fn: nn.Module, device: torch.device):
+              loss_fn: nn.Module, device: torch.device, scaler: GradScaler):
         
         epoch_loss = 0.0
 
@@ -93,14 +93,22 @@ class Trainer():
 
             optimizer.zero_grad(set_to_none=True)
 
-            preds = self.net(x)
+            # 2. Envolva o forward pass com autocast para usar FP16 onde for seguro
+            with torch.amp.autocast('cuda'):
+                
+                preds = self.net(x)
+                loss = self._ponderar(preds, y, loss_fn)
 
-            loss = self._ponderar(preds, y, loss_fn)
+            # 3. Multiplica a loss pelo fator de escala e calcula os gradientes
+            scaler.scale(loss).backward()
 
-            loss.backward()
+            # 4. Desescala os gradientes e chama optimizer.step()
+            # (Pula a atualização se detectar NaNs ou Infs)
+            scaler.step(optimizer)
 
-            optimizer.step()
-            optimizer.zero_grad()
+            # 5. Atualiza o fator de escala para a próxima iteração
+            scaler.update()
+            # optimizer.zero_grad()
 
             epoch_loss += loss.item()
 
@@ -109,7 +117,7 @@ class Trainer():
         return epoch_loss
     
     def trainSeg(self, loader: DataLoader, optimizer: torch.optim.Adam, 
-              loss_fn: nn.Module, device: torch.device):
+              loss_fn: nn.Module, device: torch.device, scaler: GradScaler):
         
         epoch_loss = 0.0
 
@@ -397,7 +405,9 @@ class Trainer():
         self.model.setSegmentation(True)
         optimizer_seg = torch.optim.Adam(self.model.segParameters(), lr=self.lr)
         scheduler_seg = ReduceLROnPlateau(optimizer_seg, 'min', patience=8, factor=0.1)
-        # scaler = GradScaler(self.device.type, enabled=self.device.type=='cuda')
+        
+        # 1. Inicialize o GradScaler (use 'cuda' como dispositivo)
+        scaler = GradScaler(self.device.type, enabled=self.device.type=='cuda')
 
 
         # loss_seg_fn = DiceBCELossSigmoid(alfa=self.alfa_loss)
@@ -441,7 +451,7 @@ class Trainer():
         for epoch in epocas:
             start_time = time.time()
             print(f"Iniciando época {epoch+1} de {self.num_epochs} - Segmentação...")
-            train_seg_loss = self.train(train_loader, optimizer_seg, loss_seg_fn, self.device)
+            train_seg_loss = self.train(train_loader, optimizer_seg, loss_seg_fn, self.device, scaler=scaler)
             valid_seg_loss = self.evaluate(valid_loader, loss_seg_fn, self.device)
 
             loss_seg_values.append(train_seg_loss)
