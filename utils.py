@@ -10,6 +10,10 @@ from sklearn.model_selection import train_test_split
 #import matplotlib.pyplot as plt
 from pathlib import Path
 
+TRAIN = 'train'
+VALIDATION = 'V'
+TESTE = 'T'
+
 def seeding(seed):
     random.seed(seed)
     os.environ["PYTHONHASHSEED"] = str(seed)
@@ -30,7 +34,7 @@ def get_class(dataset, refuge_subset=None):
 
     if refuge_subset is not None:
 
-        df = pd.read_csv(f"{dataset}\\classes.csv")
+        df = pd.read_csv(f"{dataset}/classes.csv")
         df = df[["Filename", "Glaucoma"]]
 
         if refuge_subset != "train":
@@ -42,7 +46,7 @@ def get_class(dataset, refuge_subset=None):
     
     else:        
 
-        df = pd.read_csv(f"{dataset}\\classes.csv")
+        df = pd.read_csv(f"{dataset}/classes.csv")
         df = df[["Filename", "Glaucoma"]]
 
         return df.sort_values(by=["Filename"])["Glaucoma"].values.tolist()
@@ -62,17 +66,17 @@ def loadData(Origa_path, Drishti_path, Refuge_path):
 
     drishti_paths = list(zip(drishti_images, drishti_masks, drishti_class))
 
-    train_x = sorted(glob(os.path.join(Refuge_path, 'train\\Images\\*.jpg')))
-    valid_x = sorted(glob(os.path.join(Refuge_path, 'val\\Images\\*.jpg')))
-    test_x = sorted(glob(os.path.join(Refuge_path, 'test\\Images\\*.jpg')))
+    train_x = sorted(glob(os.path.join(Refuge_path, 'train/Images/*.jpg')))
+    valid_x = sorted(glob(os.path.join(Refuge_path, 'val/Images/*.jpg')))
+    test_x = sorted(glob(os.path.join(Refuge_path, 'test/Images/*.jpg')))
 
-    train_class = get_class(Refuge_path, 'train')
-    valid_class = get_class(Refuge_path, 'V')
-    test_class = get_class(Refuge_path, 'T')
+    train_class = get_class(Refuge_path, TRAIN)
+    valid_class = get_class(Refuge_path, VALIDATION)
+    test_class = get_class(Refuge_path, TESTE)
 
-    train_y = sorted(glob(os.path.join(Refuge_path, 'train\\Masks\\*.png')))
-    valid_y = sorted(glob(os.path.join(Refuge_path, 'val\\Masks\\*.png')))
-    test_y = sorted(glob(os.path.join(Refuge_path, 'test\\Masks\\*.png')))
+    train_y = sorted(glob(os.path.join(Refuge_path, 'train/Masks/*.png')))
+    valid_y = sorted(glob(os.path.join(Refuge_path, 'val/Masks/*.png')))
+    test_y = sorted(glob(os.path.join(Refuge_path, 'test/Masks/*.png')))
 
     refuge_paths = list(zip(train_x, train_y, train_class))+list(zip(valid_x, valid_y, valid_class))+list(zip(test_x, test_y, test_class))
 
