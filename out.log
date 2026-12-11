@@ -1,21 +1,158 @@
 nohup: ignoring input
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Treino: 1365	Validação: 293	Teste: 293
+Dataset Size:
+Train: 4095 - Valid: 879
+
+Select device cuda
+Usando 2 GPUs
+=========================================================================================================
+Layer (type:depth-idx)                                  Output Shape              Param #
+=========================================================================================================
+DualAttentResnet                                        [14, 2, 256, 256]         --
+├─ModuleList: 1-1                                       --                        --
+│    └─ModuleDict: 2-1                                  --                        3,299,442
+│    │    └─ModuleList: 3-1                             --                        --
+│    │    │    └─Sequential: 4-1                        [14, 64, 64, 64]          9,536
+│    │    │    └─Sequential: 4-2                        [14, 64, 64, 64]          147,968
+│    │    │    └─Sequential: 4-3                        [14, 128, 32, 32]         525,568
+│    │    │    └─Sequential: 4-4                        [14, 256, 16, 16]         2,099,712
+│    │    │    └─Sequential: 4-5                        [14, 512, 8, 8]           8,393,728
+│    │    └─ModuleList: 3-2                             --                        --
+│    │    │    └─ResBlockUP: 4-6                        [14, 256, 16, 16]         1,836,288
+│    │    │    └─ConvBlockUP: 4-7                       [14, 128, 32, 32]         426,624
+│    │    │    └─ResBlockUPAT: 4-8                      [14, 64, 64, 64]          115,008
+│    │    │    └─LastDecorderBlock: 4-9                 [14, 64, 128, 128]        69,888
+│    │    │    └─SegHEAD: 4-10                          [14, 2, 256, 256]         25,750
+│    └─ModuleDict: 2-2                                  --                        136,458
+│    │    └─ModuleList: 3-15                            --                        (recursive)
+│    │    │    └─Sequential: 4-11                       [14, 64, 64, 64]          9,536
+│    │    └─ModuleList: 3-13                            --                        (recursive)
+│    │    │    └─ModuleList: 4-12                       --                        114,784
+│    │    └─ModuleList: 3-14                            --                        (recursive)
+│    │    │    └─Conv2d: 4-13                           [14, 64, 64, 64]          14,400
+│    │    └─ModuleList: 3-15                            --                        (recursive)
+│    │    │    └─Sequential: 4-14                       [14, 64, 64, 64]          147,968
+│    │    └─ModuleList: 3-13                            --                        (recursive)
+│    │    │    └─ModuleList: 4-15                       --                        229,568
+│    │    └─ModuleList: 3-14                            --                        (recursive)
+│    │    │    └─Conv2d: 4-16                           [14, 64, 64, 64]          16,448
+│    │    └─ModuleList: 3-15                            --                        (recursive)
+│    │    │    └─Sequential: 4-17                       [14, 128, 32, 32]         525,568
+│    │    └─ModuleList: 3-13                            --                        (recursive)
+│    │    │    └─ModuleList: 4-18                       --                        393,472
+│    │    └─ModuleList: 3-14                            --                        (recursive)
+│    │    │    └─Conv2d: 4-19                           [14, 128, 32, 32]         49,280
+│    │    └─ModuleList: 3-15                            --                        (recursive)
+│    │    │    └─Sequential: 4-20                       [14, 256, 16, 16]         2,099,712
+│    │    └─ModuleList: 3-13                            --                        (recursive)
+│    │    │    └─UpsampleTranspose: 4-21                [14, 256, 16, 16]         524,544
+│    │    └─ModuleList: 3-14                            --                        (recursive)
+│    │    │    └─Conv2d: 4-22                           [14, 256, 16, 16]         131,328
+│    │    └─ModuleList: 3-15                            --                        (recursive)
+│    │    │    └─Sequential: 4-23                       [14, 512, 8, 8]           8,393,728
+│    │    └─ModuleList: 3-16                            --                        --
+│    │    │    └─ResBlockUP: 4-24                       [14, 256, 16, 16]         1,836,288
+│    │    │    └─ResBlockUPAT: 4-25                     [14, 128, 32, 32]         459,392
+│    │    │    └─ResBlockUPAT: 4-26                     [14, 64, 64, 64]          115,008
+│    │    │    └─LastDecorderBlock: 4-27                [14, 64, 128, 128]        69,888
+│    │    │    └─SegHEAD: 4-28                          [14, 2, 256, 256]         25,750
+=========================================================================================================
+Total params: 32,242,632
+Trainable params: 31,970,124
+Non-trainable params: 272,508
+Total mult-adds (G): 214.73
+=========================================================================================================
+Input size (MB): 11.01
+Forward/backward pass size (MB): 4374.66
+Params size (MB): 115.23
+Estimated Total Size (MB): 4500.90
+=========================================================================================================
+Iniciando Treinamento...
+Iniciando época 1 de 100 - Segmentação...
+Treinando com 146 mini-batchs
+  0%|          | 0/146 [00:00<?, ?it/s][W1211 16:05:50.405114688 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 234881024 bytes (free: 164036608, total: 12540444672).
+[W1211 16:05:50.444109734 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 1 while trying to allocate 234881024 bytes (free: 179896320, total: 12543590400).
+[W1211 16:05:50.541092469 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.541327159 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.550141193 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.550339586 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.569828883 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.570048249 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.570806031 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.570986275 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.571366449 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.571545770 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.572153343 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.572355020 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.572768557 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.572984770 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.573519544 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.573811981 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.581762237 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.582230805 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.584037422 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.584214791 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 1 while trying to allocate 234881024 bytes (free: 209256448, total: 12543590400).
+[W1211 16:05:50.584220008 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.584692201 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 530579456 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.584871243 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 530579456 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.588792812 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.588985670 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 295698432 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.596514206 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 58720256 bytes (free: 21430272, total: 12540444672).
+[W1211 16:05:50.596684398 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 58720256 bytes (free: 21430272, total: 12540444672).
+  0%|          | 0/146 [00:01<?, ?it/s]
 Traceback (most recent call last):
   File "/home/thiago/Tese/main.py", line 156, in <module>
     model(k = 2, batch_size = 14, epochs = 100 ,
-  File "/home/thiago/Tese/main.py", line 37, in model
-    origa_paths, refuge_paths, drishti_paths = loadData(Refuge_path=refuge, Origa_path=origa, Drishti_path=drishti)
-  File "/home/thiago/Tese/utils.py", line 55, in loadData
-    origa_class = get_class(Origa_path)
-  File "/home/thiago/Tese/utils.py", line 45, in get_class
-    df = pd.read_csv(f"{dataset}\\classes.csv")
-  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/pandas/io/parsers/readers.py", line 1026, in read_csv
-    return _read(filepath_or_buffer, kwds)
-  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/pandas/io/parsers/readers.py", line 620, in _read
-    parser = TextFileReader(filepath_or_buffer, **kwds)
-  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/pandas/io/parsers/readers.py", line 1620, in __init__
-    self._engine = self._make_engine(f, self.engine)
-  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/pandas/io/parsers/readers.py", line 1880, in _make_engine
-    self.handles = get_handle(
-  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/pandas/io/common.py", line 873, in get_handle
-    handle = open(
-FileNotFoundError: [Errno 2] No such file or directory: '/backup/thiago.freire/Dataset/croped/ORIGA\\classes.csv'
+  File "/home/thiago/Tese/main.py", line 122, in model
+    trainer.run()
+  File "/home/thiago/Tese/train.py", line 444, in run
+    train_seg_loss = self.train(train_loader, optimizer_seg, loss_seg_fn, self.device)
+  File "/home/thiago/Tese/train.py", line 96, in train
+    preds = self.net(x)
+  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/torch/nn/parallel/data_parallel.py", line 196, in forward
+    outputs = self.parallel_apply(replicas, inputs, module_kwargs)
+  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/torch/nn/parallel/data_parallel.py", line 213, in parallel_apply
+    return parallel_apply(
+  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/torch/nn/parallel/parallel_apply.py", line 144, in parallel_apply
+    output.reraise()
+  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/torch/_utils.py", line 803, in reraise
+    raise exception
+torch.OutOfMemoryError: Caught OutOfMemoryError in replica 0 on device 0.
+Original Traceback (most recent call last):
+  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/torch/nn/parallel/parallel_apply.py", line 114, in _worker
+    output = module(*input, **kwargs)
+  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/thiago/Tese/dual_resnet_attention.py", line 340, in forward
+    return self.__forwardSeg(input)
+  File "/home/thiago/Tese/dual_resnet_attention.py", line 318, in __forwardSeg
+    out = net['dec'][4](out)
+  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/thiago/Tese/blocos.py", line 207, in forward
+    x = self.conv1(x)
+  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/torch/nn/modules/container.py", line 259, in forward
+    input = module(input)
+  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/torch/nn/modules/conv.py", line 565, in forward
+    return self._conv_forward(input, self.weight, self.bias)
+  File "/home/thiago/Tese/.venv/lib/python3.10/site-packages/torch/nn/modules/conv.py", line 560, in _conv_forward
+    return F.conv2d(
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 56.00 MiB. GPU 0 has a total capacity of 11.68 GiB of which 20.44 MiB is free. Including non-PyTorch memory, this process has 11.64 GiB memory in use. Of the allocated memory 11.37 GiB is allocated by PyTorch, and 77.20 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+
