@@ -198,7 +198,7 @@ class DiceBCELoss(nn.Module):
         #comment out if your model contains a sigmoid or equivalent activation layer
         # inputs = torch.softmax(inputs, dim=1)
         for c in range(0,self.num_classes):
-            inputs[:, c, :, :] = torch.sigmoid(inputs[:, c, :, :])
+            inputs[:, c, :, :] = torch.relu(inputs[:, c, :, :])
 
         #flatten label and prediction tensors
         # targets = targets.view(-1)
@@ -213,7 +213,7 @@ class DiceBCELoss(nn.Module):
 
             intersection = (inputs_ * targets_).sum()
             dice_loss = 1 - (2.*intersection + smooth)/(inputs_.sum() + targets_.sum() + smooth)
-            BCE = self.alfa * F.binary_cross_entropy(inputs_, targets_, reduction='mean') + (1 - self.alfa) * dice_loss
+            BCE = self.alfa * F.binary_cross_entropy_with_logits(inputs_, targets_, reduction='mean') + (1 - self.alfa) * dice_loss
             losses.append(BCE * self.alfa_class[c])
 
         return torch.sum(torch.stack(losses))
