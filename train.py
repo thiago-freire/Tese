@@ -326,31 +326,6 @@ class Trainer():
             data_str += f'\t Val. Seg. Loss: {valid_loss:2.4f}\n'
             print(data_str)
 
-        # for epoch in epocas:
-        #     start_time = time.time()
-        #     print(f"Iniciando época {epoch+1} de {self.num_epochs} - Classificação...")
-        #     train_cla_loss = self.trainClass(train_loader, optimizer_class, loss_cla_fn, self.device)
-        #     valid_cla_loss = self.evaluateClass(valid_loader, loss_cla_fn, self.device)
-
-        #     loss_cla_values.append(train_cla_loss)
-        #     valid_cla_loss_values.append(valid_cla_loss)
-
-        #     """ Saving the model """
-        #     if valid_cla_loss < best_valid_loss:
-        #         data_str = f"Valid loss improved from {best_valid_loss:2.4f} to {valid_cla_loss:2.4f}. Saving checkpoint: {self.checkpoint_path}"
-        #         print(data_str)
-
-        #         best_valid_loss = valid_cla_loss
-        #         torch.save(self.model.state_dict(), self.checkpoint_path)
-
-        #     end_time = time.time()
-        #     epoch_mins, epoch_secs = epoch_time(start_time, end_time)
-
-        #     data_str = f'Epoch: {epoch+1:02} | Epoch Time: {epoch_mins}m {epoch_secs}s\n'
-        #     data_str += f'\tTrain Cla. Loss: {train_cla_loss:2.4f}\n'
-        #     data_str += f'\t Val. Cla. Loss: {valid_cla_loss:2.4f}\n'
-        #     print(data_str)
-
         figura = plt.figure()
         figura.add_subplot(111)
         plt.plot(epocas, loss_values, color='r', label='train seg loss')

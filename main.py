@@ -119,7 +119,7 @@ def model(k = 3, batch_size = 35, epochs = 20,
         trainer = Trainer(train, validation, 7, scale=albu_scale, base_results=base_results, k=k)
         trainer.setHyperParam(lr=lr, batch_size=batch_size, epochs=epochs, 
                                 alfa_loss=alfa_loss, alfa_class=alfa_class)
-        # trainer.runSeg()
+        trainer.runSeg()
         trainer.run()
 
         tester = Tester(test, 7, base_results, k)
@@ -154,7 +154,7 @@ def runOptuna():
 # Press the green button in the gutter to run the script.
 if __name__ == '__main__':
 
-    model(k = 2, batch_size = 16, epochs = 5,
+    model(k = 2, batch_size = 12, epochs = 150,
           n_folds = 1, albu_scale = 3, 
           alfa_loss = 0.61, alfa_class = [2.4, 1.6])
             
