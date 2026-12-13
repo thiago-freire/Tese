@@ -39,6 +39,9 @@ class DiceLossSigmoid(nn.Module):
     def forward(self, inputs: torch.Tensor, targets: torch.Tensor, smooth=1) -> torch.Tensor:
 
         #comment out if your model contains a sigmoid or equivalent activation layer
+        inputs = inputs.squeeze()
+        targets = targets.squeeze()
+
         inputs = torch.sigmoid(inputs)
 
         #flatten label and prediction tensors
@@ -193,28 +196,16 @@ class DiceBCELoss(nn.Module):
         self.alfa = alfa
         self.alfa_class = alfa_class
 
+        self.loss_fn = DiceBCELossSigmoid(alfa=alfa)
+
     def forward(self, inputs: torch.Tensor, targets: torch.Tensor, smooth=0.0001):
 
         #comment out if your model contains a sigmoid or equivalent activation layer
-        # inputs = torch.softmax(inputs, dim=1)
-        for c in range(0,self.num_classes):
-            inputs[:, c, :, :] = torch.relu(inputs[:, c, :, :])
-
-        #flatten label and prediction tensors
-        # targets = targets.view(-1)
 
         losses = []
         for c in range(0,self.num_classes):
 
-            inputs_ = inputs[:,c,:,:]
-            inputs_ = inputs_.reshape(-1)
-            targets_ = targets[:,c,:,:]
-            targets_ = targets_.reshape(-1)
-
-            intersection = (inputs_ * targets_).sum()
-            dice_loss = 1 - (2.*intersection + smooth)/(inputs_.sum() + targets_.sum() + smooth)
-            BCE = self.alfa * F.binary_cross_entropy_with_logits(inputs_, targets_, reduction='mean') + (1 - self.alfa) * dice_loss
-            losses.append(BCE * self.alfa_class[c])
+            losses.append(self.loss_fn(inputs[:,c,:,:], targets[:,c,:,:], smooth) * self.alfa_class[c])
 
         return torch.sum(torch.stack(losses))
 

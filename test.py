@@ -17,7 +17,7 @@ from data import DriveDataset
 from dual_resnet_attention import DualAttentResnet
 
 from torchmetrics.segmentation import DiceScore, MeanIoU
-from torchmetrics.classification import BinaryAccuracy, BinaryPrecision, BinaryRecall, BinaryConfusionMatrix
+from torchmetrics.classification import BinaryAccuracy, BinaryPrecision, BinaryRecall
 
 dimension = 256
 
@@ -53,6 +53,9 @@ class Tester():
         self.pre_disc = BinaryPrecision().to(self.device)
         self.rec_cup = BinaryRecall().to(self.device)
         self.rec_disc = BinaryRecall().to(self.device)
+        self.acc_class = BinaryAccuracy().to(self.device)
+        self.pre_class = BinaryPrecision().to(self.device)
+        self.rec_class = BinaryRecall().to(self.device)
 
         """ Hyperparameters """
         if checkpoint_path == None:
@@ -126,20 +129,21 @@ class Tester():
 
         return {'jaccard': score_jaccard, 'f1': score_f1, 'recall': score_recall, 'precision': score_precision, 'accuracy': score_acc}
 
-    def calculate_metrics_classification(self, y_true: torch.Tensor, 
-                          y_pred: torch.Tensor):
+    def calculate_metrics_classification(self, true: torch.Tensor, 
+                          pred: torch.Tensor):
 
 
-        y_pred = (y_pred > 0.5) * 1
+        true = true.long()
 
-        y_pred = y_pred.long()
-        y_pred = y_true.long()
+        self.acc_class.update(pred, true)
+        self.pre_class.update(pred, true)
+        self.rec_class.update(pred, true)
 
-        self.acc_disc.update(y_pred, y_pred)
-        a_cup = self.acc_cup.compute()
-        # score_acc = accuracy_score(y_true=y_true, y_pred=y_pred)
+        acc = self.acc_class.compute()
+        pre = self.pre_class.compute()
+        rec = self.rec_class.compute()
 
-        return {'accuracy': a_cup}
+        return {'accuracy': acc, 'precision': pre, 'recall': rec}
 
     def soma(self, all_score, score_segmentation, score_classification):
 
@@ -244,7 +248,7 @@ class Tester():
                          'recall': {'disc': 0.0, 'cup': 0.0}, 
                          'precision': {'disc': 0.0, 'cup': 0.0}, 
                          'accuracy': {'disc': 0.0, 'cup': 0.0},
-                         'classification': {'accuracy': 0.0}}
+                         'classification': {'accuracy': 0.0, 'precision': 0.0, 'recall': 0.0}}
         
         time_taken = []
 
@@ -270,6 +274,8 @@ class Tester():
 
             image = image.to(device=self.device)
             mask = mask.to(device=self.device)
+            label = label.to(device=self.device)
+
             mask = mask.transpose(1,3)
 
             # print(image.shape, mask.shape)
@@ -278,29 +284,33 @@ class Tester():
                 model.setSegmentation(True)
 
                 start_time = time.time()
-                vet_pred_y = model(image)
-                index = len(vet_pred_y) - 1
+                vet_pred = model(image)
+                index = len(vet_pred) - 1
 
                 mask = mask.squeeze()
 
-                pred_y = vet_pred_y[index]
+                pred = vet_pred[index]
 
-                for c in range(0,pred_y.shape[0]):
-                    pred_y[:, c, :, :] = torch.sigmoid(pred_y[:, c, :, :])
+                for c in range(0,pred.shape[0]):
+                    pred[:, c, :, :] = torch.sigmoid(pred[:, c, :, :])
 
                 model.setSegmentation(False)
 
-                total = torch.concatenate([image,pred_y], dim=1)
+                x = torch.concatenate([image,pred], dim=1)
 
-                vet_pred = model(total)
+                logits = model(x)
 
-                pred = vet_pred[index]
+                logits_label = logits[index]
+
+                prob_label = torch.sigmoid(logits_label)
+
+                pred_label = (prob_label > 0.5).reshape(-1).float()
 
                 total_time = time.time() - start_time
                 time_taken.append(total_time)
 
-                score_segmentation = self.calculate_metrics_segmentation(mask, pred_y)
-                score_classification = self.calculate_metrics_classification(mask, pred)
+                score_segmentation = self.calculate_metrics_segmentation(mask, pred)
+                score_classification = self.calculate_metrics_classification(label, pred_label)
 
                 self.soma(metrics_score, score_segmentation, score_classification)
             
@@ -314,13 +324,13 @@ class Tester():
 
             with open(f"{self.base_results}output/out_metrics_classification.csv", "a") as file:
                 file.write(f"{cont:03}.png;")
-                file.write(f"{pred.item():1.4f};{label.item():1.4f}\n")
+                file.write(f"{pred_label.item():1.4f};{label.item():1.4f}\n")
 
             """ Saving masks """
             ori_mask_cup = self.mask_parse(mask[0,:,:]).astype(np.uint8)
             ori_mask_disc = self.mask_parse(mask[1,:,:]).astype(np.uint8)
-            y_cup_pred = self.mask_parse(pred_y[:,0,:,:].squeeze()).astype(np.uint8)
-            y_disc_pred = self.mask_parse(pred_y[:,1,:,:].squeeze()).astype(np.uint8)
+            y_cup_pred = self.mask_parse(pred[:,0,:,:].squeeze()).astype(np.uint8)
+            y_disc_pred = self.mask_parse(pred[:,1,:,:].squeeze()).astype(np.uint8)
             line = np.ones((dimension, 5, 3)) * 128
 
             image = image.squeeze().cpu().numpy()
@@ -352,13 +362,19 @@ class Tester():
                      'cup':metrics_score['precision']['cup']/len(loader)}
         accuracy = {'disc':metrics_score['accuracy']['disc']/len(loader), 
                     'cup':metrics_score['accuracy']['cup']/len(loader)}
+        accuracy_classification = metrics_score['classification']['accuracy']/len(loader)
+        precision_classification = metrics_score['classification']['precision']/len(loader)
+        recall_classification = metrics_score['classification']['recall']/len(loader)
         
         with open(f"{self.base_results}output/out.txt", "w") as file:
             file.write(f"Jaccard:\n\tDisc - {jaccard['disc']:1.4f}\n\tCup - {jaccard['cup']:1.4f}\n"+
                         f"F1:\n\tDisc - {f1['disc']:1.4f}\n\tCup - {f1['cup']:1.4f}\n"+
                         f"Recall:\n\tDisc - {recall['disc']:1.4f}\n\tCup - {recall['cup']:1.4f}\n"+
                         f"Precision:\n\tDisc - {precision['disc']:1.4f}\n\tCup - {precision['cup']:1.4f}\n"+
-                        f"Acc:\n\tDisc - {accuracy['disc']:1.4f}\n\tCup - {accuracy['cup']:1.4f}\n")
+                        f"Acc:\n\tDisc - {accuracy['disc']:1.4f}\n\tCup - {accuracy['cup']:1.4f}\n"+
+                        f"Classification Accuracy: {accuracy_classification:1.4f}\n"+
+                        f"Classification Precision: {precision_classification:1.4f}\n"+
+                        f"Classification Recall: {recall_classification:1.4f}\n")
 
             
             fps = 1/np.mean(time_taken)

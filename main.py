@@ -17,7 +17,7 @@ def model(k = 3, batch_size = 35, epochs = 20,
           n_folds = 5, albu_scale=3, 
           alfa_loss=0.5, alfa_class=[0.5, 0.5]):
 
-    lr = 1e-3 #+ (batch_size - 10)*((1e-4 - 1e-2)/(25))    
+    lr = 1e-4 #+ (batch_size - 10)*((1e-4 - 1e-2)/(25))    
 
     base = ""
     base_results = ""
@@ -109,8 +109,8 @@ def model(k = 3, batch_size = 35, epochs = 20,
         
     else: 
 
-        train = np.concatenate([origa_paths, refuge_paths, drishti_paths], axis=0)
-        # train = np.concatenate([origa_paths, refuge_paths], axis=0)
+        # train = np.concatenate([origa_paths, refuge_paths, drishti_paths], axis=0)
+        train = np.concatenate([origa_paths, refuge_paths], axis=0)
         train, validation = train_test_split(train, test_size=0.15)
         train, test = train_test_split(train, test_size=len(validation))
 
@@ -119,6 +119,7 @@ def model(k = 3, batch_size = 35, epochs = 20,
         trainer = Trainer(train, validation, 7, scale=albu_scale, base_results=base_results, k=k)
         trainer.setHyperParam(lr=lr, batch_size=batch_size, epochs=epochs, 
                                 alfa_loss=alfa_loss, alfa_class=alfa_class)
+        # trainer.runSeg()
         trainer.run()
 
         tester = Tester(test, 7, base_results, k)
@@ -153,9 +154,9 @@ def runOptuna():
 # Press the green button in the gutter to run the script.
 if __name__ == '__main__':
 
-    model(k = 2, batch_size = 12, epochs = 100 ,  
+    model(k = 2, batch_size = 16, epochs = 5,
           n_folds = 1, albu_scale = 3, 
-          alfa_loss = 0.61, alfa_class = [1.4, 0.6])
+          alfa_loss = 0.61, alfa_class = [2.4, 1.6])
             
     # iou_disc, iou_cup, dice_disc, dice_cup = model(n_folds=1)
     

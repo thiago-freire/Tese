@@ -232,7 +232,7 @@ class ClassifyBlock(nn.Module):
                              nn.BatchNorm2d(32), nn.ReLU(),)
 
         self.block = nn.Sequential(SimAM(), conv, nn.AvgPool2d(kernel_size=(2,2)), nn.Flatten(), nn.Linear(512, 128), nn.ReLU(), nn.Linear(128, 3))
-        self.second = nn.Sequential(nn.Linear(6, 6), nn.ReLU(), nn.Linear(6, 6), nn.ReLU(), nn.Linear(6, 1), nn.Sigmoid())
+        self.second = nn.Sequential(nn.Linear(6, 6), nn.ReLU(), nn.Linear(6, 6), nn.ReLU(), nn.Linear(6, 1))
 
     def forward(self, x, y):
         out = self.block(x)
