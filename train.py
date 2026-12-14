@@ -286,6 +286,8 @@ class Trainer():
         valid_loss_values = []
         epocas = range(1, self.num_epochs + 1)
 
+        epocas_garph = []
+
         early_stopping_counter = 20
 
         print("Iniciando Treinamento...")
@@ -301,6 +303,8 @@ class Trainer():
 
             loss_values.append(train_loss)
             valid_loss_values.append(valid_loss)
+
+            epocas_garph.append(epoch)
 
             """ Saving the model """
             if valid_loss < best_valid_loss:
@@ -321,15 +325,15 @@ class Trainer():
             end_time = time.time()
             epoch_mins, epoch_secs = epoch_time(start_time, end_time)
 
-            data_str = f'Epoch: {epoch+1:02} | Epoch Time: {epoch_mins}m {epoch_secs}s\tLearningRate: {scheduler.optimizer.param_groups[0]["lr"]}\n'
+            data_str = f'Epoch: {epoch:02} | Epoch Time: {epoch_mins}m {epoch_secs}s\tLearningRate: {scheduler.optimizer.param_groups[0]["lr"]}\n'
             data_str += f'\tTrain Seg. Loss: {train_loss:2.4f}\n'
             data_str += f'\t Val. Seg. Loss: {valid_loss:2.4f}\n'
             print(data_str)
 
         figura = plt.figure()
         figura.add_subplot(111)
-        plt.plot(epocas, loss_values, color='r', label='train seg loss')
-        plt.plot(epocas, valid_loss_values, color='b', label='valid seg loss')
+        plt.plot(epocas_garph, loss_values, color='r', label='train seg loss')
+        plt.plot(epocas_garph, valid_loss_values, color='b', label='valid seg loss')
         plt.title('Loss Comparison Segmentation and Classification')
         plt.ylabel('Loss')
         plt.xlabel('Epocas')
@@ -387,7 +391,9 @@ class Trainer():
             valid_seg_loss_values = []
             valid_cla_loss_values = []
             epocas = range(1, self.num_epochs + 1)
-    
+
+            epocas_garph = []
+
             early_stopping_counter = 20
     
             print("Iniciando Treinamento...")
@@ -411,6 +417,8 @@ class Trainer():
     
                 loss_cla_values.append(train_cla_loss)
                 valid_cla_loss_values.append(valid_cla_loss)
+
+                epocas_garph.append(epoch)
     
                 """ Saving the model """
                 if (valid_seg_loss/best_valid_seg_loss) <= 1.1 and valid_cla_loss < best_valid_cla_loss:
@@ -435,7 +443,7 @@ class Trainer():
                 end_time = time.time()
                 epoch_mins, epoch_secs = epoch_time(start_time, end_time)
     
-                data_str = f'Epoch: {epoch:02} | Epoch Time: {epoch_mins}m {epoch_secs}s\tLearningRate: {scheduler_seg.optimizer.param_groups[0]["lr"]}\n'
+                data_str = f'Epoch: {epoch:02} | Epoch Time: {epoch_mins}m {epoch_secs}s\tLearningRate: {scheduler_class.optimizer.param_groups[0]["lr"]}\n'
                 data_str += f'\tTrain Seg. Loss: {train_seg_loss:2.4f}\n'
                 data_str += f'\t Val. Seg. Loss: {valid_seg_loss:2.4f}\n'
                 data_str += f'\tTrain Cla. Loss: {train_cla_loss:2.4f}\n'
@@ -444,10 +452,10 @@ class Trainer():
     
             figura = plt.figure()
             figura.add_subplot(111)
-            plt.plot(epocas, loss_seg_values, color='r', label='train seg loss')
-            plt.plot(epocas, loss_cla_values, color='g', label='train cla loss')
-            plt.plot(epocas, valid_seg_loss_values, color='b', label='valid seg loss')
-            plt.plot(epocas, valid_cla_loss_values, color='y', label='valid cla loss')
+            plt.plot(epocas_garph, loss_seg_values, color='r', label='train seg loss')
+            plt.plot(epocas_garph, loss_cla_values, color='g', label='train cla loss')
+            plt.plot(epocas_garph, valid_seg_loss_values, color='b', label='valid seg loss')
+            plt.plot(epocas_garph, valid_cla_loss_values, color='y', label='valid cla loss')
             plt.title('Loss Comparison Segmentation and Classification')
             plt.ylabel('Loss')
             plt.xlabel('Epocas')
