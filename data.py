@@ -12,7 +12,7 @@ from torch.utils.data import DataLoader
 
 from utils import loadData
 
-dimension = 256
+dimension = 512
 
 transform=A.Compose(
 [

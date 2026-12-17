@@ -345,10 +345,10 @@ class DualAttentResnet(nn.Module):
 
 if __name__ == '__main__':
 
-    model = DualAttentResnet(3)
+    model = DualAttentResnet(2)
 
     model.to(device='cuda')
     model.setSegmentation(True)
     model.viewFreeze()
-    summary(model, (10, 3, 256, 256), device='cuda', depth=3)
+    summary(model, (12, 3, 512, 512), device='cuda', depth=3)
     # print(model)
