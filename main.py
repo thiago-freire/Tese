@@ -22,7 +22,7 @@ def model(k = 3, batch_size = 35, epochs = 20,
     base = ""
     base_results = ""
     if os.name == 'posix':
-        base = "/backup/thiago.freire/Dataset/croped/"
+        base = "/backup/thiago.freire/Dataset/processed/"
         base_results = "/backup/thiago.freire/results/tese/"
     else:
         base = "D:\\Datasets\\processed\\"
@@ -154,7 +154,7 @@ def runOptuna():
 # Press the green button in the gutter to run the script.
 if __name__ == '__main__':
 
-    model(k = 2, batch_size = 12, epochs = 5,
+    model(k = 2, batch_size = 4, epochs = 5,
           n_folds = 1, albu_scale = 3, 
           alfa_loss = 0.61, alfa_class = [2.4, 1.6])
             

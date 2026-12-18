@@ -226,15 +226,24 @@ class ClassifyBlock(nn.Module):
     def __init__(self, in_c):
         super().__init__()
 
-        conv = nn.Sequential(nn.Conv2d(in_c, 128, kernel_size=1, padding=0),
+        self.conv = nn.Sequential(nn.Conv2d(in_c, 128, kernel_size=1, padding=0),
                              nn.BatchNorm2d(128), nn.ReLU(),
                              nn.Conv2d(128, 32, kernel_size=1, padding=0),
-                             nn.BatchNorm2d(32), nn.ReLU(),)
+                             nn.BatchNorm2d(32), nn.ReLU(), 
+                             nn.AvgPool2d(kernel_size=(2,2)), nn.Flatten())
 
-        self.block = nn.Sequential(SimAM(), conv, nn.AvgPool2d(kernel_size=(2,2)), nn.Flatten(), nn.Linear(512, 128), nn.ReLU(), nn.Linear(128, 3))
+        self.at = SimAM()
+
+        self.bloco_512 = nn.Linear(2048, 512)
+
+        self.block = nn.Sequential(nn.Linear(512, 128), nn.ReLU(), nn.Linear(128, 3))
         self.second = nn.Sequential(nn.Linear(6, 6), nn.ReLU(), nn.Linear(6, 6), nn.ReLU(), nn.Linear(6, 1))
 
-    def forward(self, x, y):
-        out = self.block(x)
+    def forward(self, x: torch.Tensor, y: torch.Tensor):
+        out = self.at(x)
+        out = self.conv(out)
+        #comentar se imagem em 256x256
+        out = self.bloco_512(out)
+        out = self.block(out)
         out = self.second(torch.cat([out, y], dim=1))
         return out

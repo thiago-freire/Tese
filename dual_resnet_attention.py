@@ -351,4 +351,7 @@ if __name__ == '__main__':
     model.setSegmentation(True)
     model.viewFreeze()
     summary(model, (12, 3, 512, 512), device='cuda', depth=3)
+    model.setSegmentation(False)
+    model.viewFreeze()
+    summary(model, (12, 5, 512, 512), device='cuda', depth=3)
     # print(model)
