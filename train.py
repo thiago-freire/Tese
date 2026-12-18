@@ -265,7 +265,7 @@ class Trainer():
             batch_size=self.batch_size * n_gpus,
             shuffle=True,
             pin_memory=True,
-            num_workers=8,
+            num_workers=12,
             persistent_workers=True,
             drop_last=True
         )
@@ -275,7 +275,7 @@ class Trainer():
             batch_size=self.batch_size * n_gpus,
             shuffle=False,
             pin_memory=True,
-            num_workers=8,
+            num_workers=12,
             persistent_workers=True
         )
 
@@ -368,7 +368,7 @@ class Trainer():
                 batch_size=self.batch_size * n_gpus,
                 shuffle=True,
                 pin_memory=True,
-                num_workers=8,
+                num_workers=12,
                 persistent_workers=True,
                 drop_last=True
             )
@@ -378,7 +378,7 @@ class Trainer():
                 batch_size=self.batch_size * n_gpus,
                 shuffle=False,
                 pin_memory=True,
-                num_workers=8,
+                num_workers=12,
                 persistent_workers=True
             )
     

@@ -19,7 +19,7 @@ from dual_resnet_attention import DualAttentResnet
 from torchmetrics.segmentation import DiceScore, MeanIoU
 from torchmetrics.classification import BinaryAccuracy, BinaryPrecision, BinaryRecall
 
-dimension = 256
+dimension = 512
 
 transform=A.Compose([A.Resize(dimension, dimension),
                      A.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)),

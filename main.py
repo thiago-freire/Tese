@@ -110,7 +110,7 @@ def model(k = 3, batch_size = 35, epochs = 20,
     else: 
 
         # train = np.concatenate([origa_paths, refuge_paths, drishti_paths], axis=0)
-        train = np.concatenate([origa_paths, refuge_paths], axis=0)
+        train = origa_paths #np.concatenate([origa_paths, refuge_paths], axis=0)
         train, validation = train_test_split(train, test_size=0.15)
         train, test = train_test_split(train, test_size=len(validation))
 
@@ -154,8 +154,8 @@ def runOptuna():
 # Press the green button in the gutter to run the script.
 if __name__ == '__main__':
 
-    model(k = 2, batch_size = 4, epochs = 5,
-          n_folds = 1, albu_scale = 3, 
+    model(k = 2, batch_size = 4, epochs = 1,
+          n_folds = 1, albu_scale = 1, 
           alfa_loss = 0.61, alfa_class = [2.4, 1.6])
             
     # iou_disc, iou_cup, dice_disc, dice_cup = model(n_folds=1)
